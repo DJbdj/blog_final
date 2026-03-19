@@ -179,7 +179,7 @@ console.error(
 - Markdown 文件：`markdowns/<timestamp>-<filename>`
 - 公开 URL 格式：`/images/<key>`
 
-### 其他事项
+## 其他事项
 
 - 除非我明确说明，任何情况不要执行git操作
 - 为你配置了MCP服务器chrome-devtools,你可以通过这个来获取页面效果
