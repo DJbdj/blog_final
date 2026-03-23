@@ -1,99 +1,55 @@
-import { z } from "zod";
 import * as CacheService from "@/features/cache/cache.service";
 import type {
   DashboardRange,
   DashboardResponse,
 } from "@/features/dashboard/dashboard.schema";
-import {
-  ALL_RANGES,
-  DASHBOARD_CACHE_KEYS,
-  TrafficDataSchema,
-} from "@/features/dashboard/dashboard.schema";
+import { ALL_RANGES } from "@/features/dashboard/dashboard.schema";
 import * as DashboardRepo from "@/features/dashboard/data/dashboard.data";
-import { UmamiClient } from "@/features/dashboard/data/umami.client";
 import * as MediaRepo from "@/features/media/data/media.data";
-import { serverEnv } from "@/lib/env/server.env";
+import * as PageviewRepo from "@/features/pageview/data/pageview.data";
+import {
+  CachedAllRangesSchema,
+  PAGEVIEW_CACHE_KEYS,
+  type TrafficRangeData,
+} from "@/features/pageview/pageview.schema";
 import { m } from "@/paraglide/messages";
 
-// Schema for single range data
-const MetricSchema = z.object({
-  value: z.number(),
-  prev: z.number().optional(),
-});
-
-const RangeDataSchema = z.object({
-  traffic: z.array(TrafficDataSchema),
-  overview: z
-    .object({
-      visitors: MetricSchema,
-      pageViews: MetricSchema,
-      visits: MetricSchema,
-      bounces: MetricSchema,
-      totalTime: MetricSchema,
-    })
-    .optional(),
-  topPages: z.array(z.object({ x: z.string(), y: z.number() })).optional(),
-  lastUpdated: z.number(),
-});
-
-// Schema for all ranges cached together
-const CachedAllRangesSchema = z.record(
-  z.enum(["24h", "7d", "30d", "90d"]),
-  RangeDataSchema,
-);
-
-type RangeData = z.infer<typeof RangeDataSchema>;
-
-async function fetchUmamiDataForRange(
-  umami: UmamiClient,
-  range: DashboardRange,
-): Promise<RangeData> {
+function getTimeRange(range: DashboardRange) {
   const now = new Date();
-  const endAt = now.getTime();
-  let startAt: number;
-  let prevStartAt: number;
+  const endAt = now;
+
+  let startAt: Date;
+  let prevStartAt: Date;
 
   if (range === "24h") {
-    const d = new Date(now);
-    d.setHours(d.getHours() - 24, 0, 0, 0);
-    startAt = d.getTime();
-    const prev = new Date(startAt);
-    prev.setHours(prev.getHours() - 24);
-    prevStartAt = prev.getTime();
-  } else if (range === "7d") {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 7);
-    d.setHours(0, 0, 0, 0);
-    startAt = d.getTime();
-    const prev = new Date(startAt);
-    prev.setDate(prev.getDate() - 7);
-    prevStartAt = prev.getTime();
-  } else if (range === "30d") {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 30);
-    d.setHours(0, 0, 0, 0);
-    startAt = d.getTime();
-    const prev = new Date(startAt);
-    prev.setDate(prev.getDate() - 30);
-    prevStartAt = prev.getTime();
+    startAt = new Date(now);
+    startAt.setHours(startAt.getHours() - 24, 0, 0, 0);
+    prevStartAt = new Date(startAt);
+    prevStartAt.setHours(prevStartAt.getHours() - 24);
   } else {
-    // 90d
-    const d = new Date(now);
-    d.setDate(d.getDate() - 90);
-    d.setHours(0, 0, 0, 0);
-    startAt = d.getTime();
-    const prev = new Date(startAt);
-    prev.setDate(prev.getDate() - 90);
-    prevStartAt = prev.getTime();
+    const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+    startAt = new Date(now);
+    startAt.setDate(startAt.getDate() - days);
+    startAt.setHours(0, 0, 0, 0);
+    prevStartAt = new Date(startAt);
+    prevStartAt.setDate(prevStartAt.getDate() - days);
   }
 
+  return { startAt, endAt, prevStartAt };
+}
+
+async function fetchTrafficDataForRange(
+  db: DbContext["db"],
+  range: DashboardRange,
+): Promise<TrafficRangeData> {
+  const { startAt, endAt, prevStartAt } = getTimeRange(range);
   const unit = range === "24h" ? "hour" : "day";
 
-  const [stats, prevStats, pageViews, topPagesRaw] = await Promise.all([
-    umami.getStats(startAt, endAt),
-    umami.getStats(prevStartAt, startAt),
-    umami.getPageViews(startAt, endAt, unit),
-    umami.getMetrics(startAt, endAt, "path", 10, { path: "c./post/" }),
+  const [stats, prevStats, traffic, topPages] = await Promise.all([
+    PageviewRepo.getStats(db, startAt, endAt),
+    PageviewRepo.getStats(db, prevStartAt, startAt),
+    PageviewRepo.getTrafficTrend(db, startAt, endAt, unit),
+    PageviewRepo.getTopPages(db, startAt, endAt, 5),
   ]);
 
   // Normalize and aggregate
@@ -184,9 +140,12 @@ async function fetchUmamiDataForRange(
   }
 
   return {
-    overview: cachedOverview,
+    overview: {
+      pageViews: { value: stats.pv, prev: prevStats.pv },
+      visitors: { value: stats.uv, prev: prevStats.uv },
+    },
+    traffic,
     topPages,
-    traffic: cachedTraffic,
     lastUpdated: Date.now(),
   };
 }
@@ -214,50 +173,27 @@ export async function getDashboardStats(
     DashboardRepo.getRecentUsers(db, 10),
   ]);
 
-  const env = serverEnv(context.env);
-  let trafficByRange: DashboardResponse["trafficByRange"];
-  let umamiUrl: string | undefined;
-
-  const umamiWebsiteId = env.VITE_UMAMI_WEBSITE_ID;
-  const umamiSrc = env.UMAMI_SRC;
-
-  if (umamiWebsiteId && umamiSrc) {
-    const umami = new UmamiClient({
-      websiteId: umamiWebsiteId,
-      src: umamiSrc,
-      apiKey: env.UMAMI_API_KEY,
-      username: env.UMAMI_USERNAME,
-      password: env.UMAMI_PASSWORD,
-    });
-
-    // Construct dashboard URL based on mode
-    umamiUrl = umami.isUmamiCloud
-      ? `https://cloud.umami.is/analytics/us/websites/${umamiWebsiteId}`
-      : `${umamiSrc.replace(/\/$/, "")}/websites/${umamiWebsiteId}`;
-
-    // Fetcher for all ranges data - cached as a single unit
-    const fetcher = async () => {
-      const results = await Promise.all(
-        ALL_RANGES.map(async (range) => ({
-          range,
-          data: await fetchUmamiDataForRange(umami, range),
-        })),
-      );
-
-      return Object.fromEntries(
-        results.map(({ range, data }) => [range, data]),
-      ) as NonNullable<DashboardResponse["trafficByRange"]>;
-    };
-
-    // Cache all ranges together with 3h TTL (shortest range's TTL)
-    trafficByRange = await CacheService.get(
-      context,
-      DASHBOARD_CACHE_KEYS.umamiStats,
-      CachedAllRangesSchema,
-      fetcher,
-      { ttl: "3h" },
+  // Fetch traffic data from self-hosted pageview stats
+  const fetcher = async () => {
+    const results = await Promise.all(
+      ALL_RANGES.map(async (range) => ({
+        range,
+        data: await fetchTrafficDataForRange(db, range),
+      })),
     );
-  }
+
+    return Object.fromEntries(
+      results.map(({ range, data }) => [range, data]),
+    ) as NonNullable<DashboardResponse["trafficByRange"]>;
+  };
+
+  const trafficByRange = await CacheService.get(
+    context,
+    PAGEVIEW_CACHE_KEYS.traffic,
+    CachedAllRangesSchema,
+    fetcher,
+    { ttl: "3h" },
+  );
 
   const activities = [
     ...recentComments
@@ -301,6 +237,5 @@ export async function getDashboardStats(
     },
     activities,
     trafficByRange,
-    umamiUrl,
   };
 }
