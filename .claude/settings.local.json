@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Bash(bun run:*)",
+      "Bash(bun list:*)",
+      "Bash(bunx better-auth:*)",
+      "Bash(bun install:*)",
+      "Bash(bun add:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "WebSearch",
+      "Bash(wait:*)",
+      "Bash(bun check:*)",
+      "Bash(find:*)",
+      "Bash(timeout 10s bun dev:*)",
+      "Bash(timeout 30s bun run:*)",
+      "Bash(ls:*)",
+      "Bash(timeout 10s bun:*)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:gitee.com)",
+      "Bash(grep:*)",
+      "Bash(npx css-validator:*)",
+      "Bash(curl:*)",
+      "Bash(bunx wrangler:*)",
+      "Bash(git push:*)",
+      "Bash(cat:*)",
+      "WebFetch(domain:blog.djbdj.space)",
+      "Bash(pkill:*)",
+      "Bash(head:*)",
+      "Bash(unzip:*)",
+      "Bash(wc:*)",
+      "Bash(xxd:*)",
+      "WebFetch(domain:blog.zhilu.site)",
+      "Bash(bun build:*)",
+      "Bash(npx wrangler:*)",
+      "Bash(killall:*)"
+    ]
+  },
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true
+  }
+}

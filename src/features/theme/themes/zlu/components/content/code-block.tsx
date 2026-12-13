@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Copy, Check } from "lucide-react";
-import { codeToHtml } from "shiki";
+import { highlightWithGithubOneDark } from "@/lib/shiki";
 
 interface CodeBlockProps {
   code: string;
@@ -33,12 +33,17 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
   useEffect(() => {
     async function highlight() {
       try {
-        // 根据主题选择 shiki 主题
-        const theme = isLightMode ? "github-light" : "one-dark-pro";
-        const html = await codeToHtml(code, {
-          lang: language === "text" ? "text" : language,
-          theme,
-        });
+        // 使用 shiki/core 懒加载高亮（github-light / one-dark-pro），
+        // 避免全量 shiki 语法包打入 worker 超出免费额度体积限制
+        const html = await highlightWithGithubOneDark(
+          code,
+          language === "text" ? "text" : language,
+          isLightMode,
+        );
+        if (!html) {
+          setHighlightedCode(`<code>${escapeHtml(code)}</code>`);
+          return;
+        }
         // 提取 shiki 生成的 code 内容，去掉外层的 pre
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, "text/html");
