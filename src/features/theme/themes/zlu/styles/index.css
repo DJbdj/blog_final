@@ -479,7 +479,7 @@ html.light .zlu-featured-card {
   height: 14px;
 }
 
-/* Post Card - Enhanced Style */
+/* Post Card - Enhanced Dark Theme Style */
 .zlu-post-card {
   background: var(--zlu-bg-secondary);
   border: 1px solid var(--zlu-border);
@@ -508,40 +508,21 @@ html.light .zlu-post-card {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(96, 165, 250, 0.3),
+    rgba(77, 128, 230, 0.15),
     transparent
   );
   opacity: 0;
   transition: opacity var(--zlu-transition-normal);
-  z-index: 10;
 }
 
-/* Light mode hover - use stronger shadow and border to prevent edge separation */
-html.light .zlu-post-card:hover {
+.zlu-post-card:hover {
   border-color: var(--zlu-primary);
   background: var(--zlu-bg-elevated);
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.08),
-    0 8px 24px rgba(0, 0, 0, 0.12),
-    0 0 32px rgba(96, 165, 250, 0.15);
+  box-shadow: var(--zlu-shadow-md), 0 0 20px rgba(77, 128, 230, 0.08);
   transform: translateY(-3px);
 }
 
-html.light .zlu-post-card:hover::before {
-  opacity: 1;
-}
-
-/* Dark mode hover */
-html.dark .zlu-post-card:hover {
-  border-color: var(--zlu-primary);
-  background: var(--zlu-bg-elevated);
-  box-shadow:
-    var(--zlu-shadow-md),
-    0 0 30px rgba(96, 165, 250, 0.08);
-  transform: translateY(-3px);
-}
-
-html.dark .zlu-post-card:hover::before {
+.zlu-post-card:hover::before {
   opacity: 1;
 }
 
@@ -643,26 +624,17 @@ html.dark .zlu-post-card:hover::before {
   color: var(--zlu-text-secondary);
   border-radius: 9999px;
   font-size: 0.75rem;
-  transition: all 0.2s ease;
+  transition: all var(--zlu-transition-fast);
   border: 1px solid var(--zlu-border-muted);
   cursor: pointer;
 }
 
-/* Light mode tag hover - subtle effect */
-html.light .zlu-tag:hover {
-  background: rgba(96, 165, 250, 0.1);
-  border-color: var(--zlu-primary);
+.zlu-tag:hover {
+  background: rgba(77, 128, 230, 0.1);
+  border-color: rgba(77, 128, 230, 0.25);
   color: var(--zlu-primary);
-  transform: scale(1.02);
-}
-
-/* Dark mode tag hover */
-html.dark .zlu-tag:hover {
-  background: rgba(96, 165, 250, 0.15);
-  border-color: rgba(96, 165, 250, 0.3);
-  color: var(--zlu-primary);
-  transform: scale(1.03);
-  box-shadow: 0 2px 8px rgba(96, 165, 250, 0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(77, 128, 230, 0.1);
 }
 
 /* Navbar - Enhanced Glassmorphism */
@@ -766,7 +738,14 @@ html.dark .zlu-navbar {
 }
 
 html.light .zlu-footer {
-  background: rgba(248, 250, 252, 0.9);
+  background: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(255, 255, 255, 0.75) 40%,
+    rgba(255, 255, 255, 0.6) 100%
+  );
+  backdrop-filter: blur(16px) saturate(180%);
+  border-top: 1px solid rgba(232, 232, 232, 0.6);
 }
 
 .zlu-footer-content {

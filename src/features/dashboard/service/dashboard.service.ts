@@ -53,93 +53,6 @@ async function fetchTrafficDataForRange(
     PageviewRepo.getTopPages(db, startAt, endAt, 5),
   ]);
 
-  // Normalize and aggregate
-  const aggregated = new Map<string, number>();
-  (topPagesRaw || []).forEach((p) => {
-    if (!p) return;
-    // Normalize: remove query and hash
-    let path = p.x;
-    if (path.includes("#")) path = path.split("#")[0];
-    if (path.includes("?")) path = path.split("?")[0];
-
-    aggregated.set(path, (aggregated.get(path) || 0) + p.y);
-  });
-
-  // Filter and convert to array of objects
-  const mergedPages = Array.from(aggregated.entries())
-    .map(([x, y]) => ({ x, y }))
-    .sort((a, b) => b.y - a.y)
-    .slice(0, 5);
-
-  // Fetch titles for top pages
-  const topPages = mergedPages.map((p) => {
-    const slug = p.x.replace(/^\/post\//, "").replace(/\/$/, "");
-    return {
-      x: slug || p.x, // Use slug
-      y: p.y,
-    };
-  });
-
-  let cachedOverview;
-  const cachedTraffic: Array<{ date: number; views: number }> = [];
-
-  if (stats) {
-    cachedOverview = {
-      visitors: {
-        value: stats.visitors.value,
-        prev: prevStats?.visitors.value || 0,
-      },
-      pageViews: {
-        value: stats.pageviews.value,
-        prev: prevStats?.pageviews.value || 0,
-      },
-      visits: {
-        value: stats.visits.value,
-        prev: prevStats?.visits.value || 0,
-      },
-      bounces: {
-        value: stats.bounces.value,
-        prev: prevStats?.bounces.value || 0,
-      },
-      totalTime: {
-        value: stats.totaltime.value,
-        prev: prevStats?.totaltime.value || 0,
-      },
-    };
-  }
-
-  if (pageViews?.pageviews) {
-    const rawData = new Map<number, number>();
-    pageViews.pageviews.forEach((p: { x: string; y: number }) => {
-      if (!p) return;
-      const d = new Date(p.x);
-      if (range === "24h") d.setMinutes(0, 0, 0);
-      else d.setHours(0, 0, 0, 0);
-      rawData.set(d.getTime(), p.y);
-    });
-
-    const loopEnd =
-      range === "24h"
-        ? new Date(now).setMinutes(0, 0, 0)
-        : new Date(now).setHours(0, 0, 0, 0);
-
-    const current = new Date(startAt);
-    while (current.getTime() <= loopEnd) {
-      const t = current.getTime();
-      cachedTraffic.push({
-        date: t,
-        views: rawData.get(t) || 0,
-      });
-
-      if (range === "24h") {
-        current.setHours(current.getHours() + 1);
-      } else {
-        current.setDate(current.getDate() + 1);
-        current.setHours(0, 0, 0, 0);
-      }
-    }
-  }
-
   return {
     overview: {
       pageViews: { value: stats.pv, prev: prevStats.pv },
@@ -203,13 +116,16 @@ export async function getDashboardStats(
 
   const activities = [
     ...recentComments
-      .filter((c): c is typeof c & { post: NonNullable<typeof c.post> } => c.post != null)
+      .filter((c) => c.posts !== null)
       .map((c) => ({
         type: "comment" as const,
-        text: `用户 ${c.user?.name || "Anonymous"} 在《${c.post.title}》下评论了`,
-        time: c.createdAt,
-        link: `/post/${c.post.slug}?highlightCommentId=${c.id}&rootId=${c.rootId ?? c.id}#comment-${c.id}`,
-        rootId: c.rootId ?? c.id,
+        text: m.admin_overview_activity_comment({
+          userName: c.user?.name || m.admin_overview_activity_anonymous(),
+          postTitle: c.posts!.title,
+        }),
+        time: c.comments.createdAt,
+        link: `/post/${c.posts!.slug}?highlightCommentId=${c.comments.id}&rootId=${c.comments.rootId ?? c.comments.id}#comment-${c.comments.id}`,
+        rootId: c.comments.rootId ?? c.comments.id,
       })),
     ...recentPosts.map((p) => ({
       type: "post" as const,
