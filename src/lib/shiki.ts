@@ -3,6 +3,8 @@ import { createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import viteDark from "shiki/themes/vitesse-dark.mjs";
 import viteLight from "shiki/themes/vitesse-light.mjs";
+import githubLight from "shiki/themes/github-light.mjs";
+import oneDarkPro from "shiki/themes/one-dark-pro.mjs";
 
 // Shiki language modules export `default` as an array of LanguageRegistration
 type LanguageModule = { default: Array<LanguageRegistration> };
@@ -62,6 +64,59 @@ export async function getHighlighter() {
     });
   }
   return highlighterPromise;
+}
+
+// 第二个 core 高亮器：github-light / one-dark-pro（zlu 主题使用）。
+// 使用 createHighlighterCore + 懒加载语言，避免引入全量 shiki 语法包导致 worker 超体积。
+let themedHighlighterPromise: Promise<HighlighterCore> | null = null;
+
+async function getThemedHighlighter() {
+  if (!themedHighlighterPromise) {
+    themedHighlighterPromise = createHighlighterCore({
+      themes: [githubLight, oneDarkPro],
+      langs: [],
+      engine: createJavaScriptRegexEngine(),
+    });
+  }
+  return themedHighlighterPromise;
+}
+
+async function loadThemedLanguage(lang: string) {
+  const normalizedLang = aliases[lang] || lang;
+  const highlighter = await getThemedHighlighter();
+  if (highlighter.getLoadedLanguages().includes(normalizedLang)) return;
+  const loader = languageLoaders[normalizedLang];
+  if (loader) {
+    const langModule = await loader();
+    await highlighter.loadLanguage(...langModule.default);
+  }
+}
+
+/**
+ * 使用 github-light / one-dark-pro 主题高亮（单主题，内联颜色），
+ * 供 zlu 主题的客户端代码块使用。
+ */
+export async function highlightWithGithubOneDark(
+  code: string,
+  lang: string,
+  isLight: boolean,
+) {
+  const normalizedLang = aliases[lang] || lang;
+  await loadThemedLanguage(normalizedLang);
+  const highlighter = await getThemedHighlighter();
+  const supported = highlighter.getLoadedLanguages();
+  const safeLang = supported.includes(normalizedLang)
+    ? normalizedLang
+    : "text";
+
+  try {
+    return await highlighter.codeToHtml(code, {
+      lang: safeLang,
+      theme: isLight ? "github-light" : "one-dark-pro",
+    });
+  } catch {
+    return null;
+  }
 }
 
 const aliases: Record<string, string> = {
