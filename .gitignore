@@ -1,6 +1,5 @@
 node_modules
 .DS_Store
-CLAUDE.md
 dist
 dist-ssr
 *.local
@@ -24,3 +23,4 @@ docs/superpowers/
 .scratch
 # cf build output
 .cloudflare
+CLAUDE.md
