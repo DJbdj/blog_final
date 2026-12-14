@@ -71,6 +71,11 @@ export default defineConfig((ctx) => {
         App: exports.worker({ cache: { enabled: true } }),
         RateLimiter: exports.durableObject({ storage: "sqlite" }),
         PostPublisher: exports.durableObject({ storage: "sqlite" }),
+        // Retire the legacy v1.5.2 PasswordHasher Durable Object namespace
+        // when upgrading directly from v1.5.2 to v3.x.
+        ...(isTest
+          ? {}
+          : { PasswordHasher: exports.durableObject({ state: "deleted" }) }),
       },
     },
   };
