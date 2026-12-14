@@ -1,16 +1,19 @@
-import { handleEmailMessage } from "@/features/email/api/email.consumer";
-import { handlePageviewMessages } from "@/features/pageview/api/pageview.consumer";
-import { handlePostAutoSnapshotMessage } from "@/features/posts/api/post-auto-snapshot.consumer";
-import { handleWebhookMessage } from "@/features/webhook/api/webhook.consumer";
-import { queueMessageSchema } from "@/lib/queue/queue.schema";
+import { WorkerEntrypoint } from "cloudflare:workers";
+import handler from "@tanstack/react-start/server-entry";
+import { applyWorkersCachePurge } from "@/features/cache/workers-cache";
+import {
+  applyWorkersCachePolicy,
+  workersCacheRoute,
+  type WorkersCachePurgeTarget,
+} from "@/features/cache/workers-cache-policy";
+import { postPopularityService } from "@/features/post-popularity/service/post-popularity.service";
+import { getDb } from "@/lib/db";
+import { isRoutedPath, probeNotFoundResponse } from "@/lib/probe-404";
+import { handleQueueBatch } from "@/lib/queue/queue.handler";
+import { extractLocaleFromRequest } from "@/paraglide/runtime";
+import { paraglideMiddleware } from "@/paraglide/server";
 
-export { CommentModerationWorkflow } from "@/features/comments/workflows/comment-moderation";
-export { ExportWorkflow } from "@/features/import-export/workflows/export.workflow";
-export { ImportWorkflow } from "@/features/import-export/workflows/import.workflow";
-export { PostAutoSnapshotWorkflow } from "@/features/posts/workflows/post-auto-snapshot";
-export { PostProcessWorkflow } from "@/features/posts/workflows/post-process";
-export { ScheduledPublishWorkflow } from "@/features/posts/workflows/scheduled-publish";
-export { PasswordHasher } from "@/lib/do/password-hasher";
+export { PostPublisher } from "@/lib/do/post-publisher";
 export { RateLimiter } from "@/lib/do/rate-limiter";
 
 declare module "@tanstack/react-start" {
@@ -24,90 +27,55 @@ declare module "@tanstack/react-start" {
   }
 }
 
+type AppProps = {
+  locale: string;
+};
+
+export class App extends WorkerEntrypoint<Env, AppProps> {
+  async fetch(request: Request) {
+    const response = await paraglideMiddleware(request, () =>
+      handler.fetch(request, {
+        context: {
+          env: this.env,
+          executionCtx: this.ctx,
+        },
+      }),
+    );
+    return applyWorkersCachePolicy(request, response);
+  }
+
+  async purgeCache(target: WorkersCachePurgeTarget) {
+    const { cache } = await import("cloudflare:workers");
+    await applyWorkersCachePurge(this.ctx.cache ?? cache, target);
+  }
+}
+
 export default {
-  async fetch(request, env, ctx) {
-    const { handleRootRequest } = await import("@/lib/worker/root-handler");
-    return handleRootRequest(request, env, ctx);
+  async fetch(request, _env, ctx) {
+    // Scanner probes would each cost an SSR render, so answer them here.
+    if (!isRoutedPath(new URL(request.url).pathname)) {
+      return probeNotFoundResponse(request);
+    }
+    const locale = extractLocaleFromRequest(request);
+    const app = ctx.exports.App({ props: { locale } });
+    const route = workersCacheRoute(request, __BUILD_ID__);
+    if (route.cache === "bypass") {
+      // A Theme preview: neither read from the cache nor stored in it.
+      return app.fetch(route.request, { cache: "no-store" });
+    }
+    return app.fetch(route.request, {
+      cf: { cacheKey: route.cacheKey },
+    });
   },
   async queue(batch, env, ctx) {
-    const pageviewBatch: {
-      data: { postId: number; visitorHash: string };
-      message: Message;
-    }[] = [];
-
-    for (const message of batch.messages) {
-      const parsed = queueMessageSchema.safeParse(message.body);
-      if (!parsed.success) {
-        console.error(
-          JSON.stringify({
-            message: "queue invalid message",
-            body: message.body,
-            error: parsed.error.message,
-          }),
-        );
-        message.ack();
-        continue;
-      }
-
-      try {
-        const event = parsed.data;
-        switch (event.type) {
-          case "EMAIL":
-            await handleEmailMessage(
-              {
-                env,
-                executionCtx: ctx,
-              },
-              {
-                ...event.data,
-                idempotencyKey: message.id,
-              },
-            );
-            break;
-          case "WEBHOOK":
-            await handleWebhookMessage({ env }, event.data, message.id);
-            break;
-          case "POST_AUTO_SNAPSHOT":
-            await handlePostAutoSnapshotMessage({ env }, event.data);
-            break;
-          case "PAGEVIEW":
-            pageviewBatch.push({ data: event.data, message });
-            continue;
-          default:
-            event satisfies never;
-            throw new Error("Unknown queue message type");
-        }
-        message.ack();
-      } catch (error) {
-        console.error(
-          JSON.stringify({
-            message: "queue processing failed",
-            attempt: message.attempts,
-            error: error instanceof Error ? error.message : "unknown error",
-          }),
-        );
-        message.retry();
-      }
-    }
-
-    // Handle pageview batch separately
-    if (pageviewBatch.length > 0) {
-      try {
-        await handlePageviewMessages(
-          { env },
-          pageviewBatch.map((item) => item.data),
-        );
-        for (const item of pageviewBatch) item.message.ack();
-      } catch (error) {
-        console.error(
-          JSON.stringify({
-            message: "pageview batch processing failed",
-            count: pageviewBatch.length,
-            error: error instanceof Error ? error.message : "unknown error",
-          }),
-        );
-        for (const item of pageviewBatch) item.message.retry();
-      }
-    }
+    await handleQueueBatch(batch, env, ctx);
+  },
+  async scheduled(_controller, env, ctx) {
+    const result = await postPopularityService.sync({
+      env,
+      db: getDb(env),
+      executionCtx: ctx,
+    });
+    if (result.error) throw new Error("Post popularity sync failed");
   },
 } satisfies ExportedHandler<Env>;

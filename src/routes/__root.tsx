@@ -1,18 +1,24 @@
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
 import {
+  ClientOnly,
   createRootRouteWithContext,
   HeadContent,
   Scripts,
   useRouteContext,
+  useRouterState,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import theme from "@theme";
-import type { ThemeComponents } from "@/features/theme/contract/components";
-import { ThemeProvider } from "@/components/common/theme-provider";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { lazy, Suspense, type ComponentType } from "react";
+import { ColourSchemeProvider } from "@/components/common/colour-scheme-provider";
+import { getFuwariThemeStyle } from "@/components/layout/document-style";
 import { siteConfigQuery } from "@/features/config/queries";
-import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
-import { clientEnv } from "@/lib/env/client.env";
+import {
+  previewSiteConfig,
+  resolveThemePreview,
+} from "@/features/theme/theme-preview";
+import { documentThemeId } from "@/features/theme/utils/document-theme";
+import { previewViewerIsAdmin } from "@/features/theme/utils/preview-viewer";
+import { useThemePreviewLive } from "@/features/theme/utils/theme-preview-live";
 import { getLocale } from "@/paraglide/runtime";
 import appCss from "@/styles.css?url";
 
@@ -20,18 +26,42 @@ interface MyRouterContext {
   queryClient: QueryClient;
 }
 
+const loadDevtools = createIsomorphicFn()
+  .client(() => import("@/integrations/tanstack-devtools"))
+  .server(() =>
+    Promise.resolve({
+      default: function DevtoolsPlaceholder() {
+        return null;
+      },
+    }),
+  );
+
+const AppDevtools = lazy(
+  () => loadDevtools() as Promise<{ default: ComponentType }>,
+);
+
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-  beforeLoad: async ({ context }) => {
-    const siteConfig =
+  beforeLoad: async ({ context, location }) => {
+    const savedSiteConfig =
       await context.queryClient.ensureQueryData(siteConfigQuery);
-    return { siteConfig };
+    // Kept in the route context, never in the Site Config query, so nothing
+    // else rendered from the same data shows it: the preview, and the Site
+    // Config with the preview's draft over the saved fields.
+    const themePreview = await resolveThemePreview(location.search, () =>
+      previewViewerIsAdmin(context.queryClient),
+    );
+    return {
+      siteConfig: previewSiteConfig(savedSiteConfig, themePreview),
+      themePreview,
+    };
   },
   loader: async ({ context }) => {
-    return { siteConfig: context.siteConfig };
+    return {
+      siteConfig: context.siteConfig,
+      currentYear: new Date().getUTCFullYear(),
+    };
   },
   head: ({ loaderData }) => {
-    const env = clientEnv();
-
     return {
       meta: [
         {
@@ -50,20 +80,20 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         },
       ],
       links: [
-        {
-          rel: "icon",
-          type: "image/svg+xml",
-          href: loaderData?.siteConfig?.icons.faviconSvg,
-        },
+        ...(loaderData?.siteConfig?.icons.faviconSvg
+          ? [
+              {
+                rel: "icon",
+                type: "image/svg+xml",
+                href: loaderData.siteConfig.icons.faviconSvg,
+              },
+            ]
+          : []),
         {
           rel: "icon",
           type: "image/png",
           href: loaderData?.siteConfig?.icons.favicon96,
           sizes: "96x96",
-        },
-        {
-          rel: "shortcut icon",
-          href: loaderData?.siteConfig?.icons.faviconIco,
         },
         {
           rel: "apple-touch-icon",
@@ -98,15 +128,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
           href: "/feed.json",
         },
       ],
-      scripts: env.VITE_UMAMI_WEBSITE_ID
-        ? [
-            {
-              src: "/stats.js",
-              defer: true,
-              "data-website-id": env.VITE_UMAMI_WEBSITE_ID,
-            },
-          ]
-        : [],
     };
   },
   shellComponent: RootDocument,
@@ -114,31 +135,34 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const locale = getLocale();
-  const { siteConfig } = useRouteContext({ from: "__root__" });
+  const { siteConfig, themePreview } = useRouteContext({ from: "__root__" });
+  const liveHue = useThemePreviewLive("primaryHue");
+  // Follows client navigation: set on public pages, removed under /admin.
+  const themeId = useRouterState({
+    select: (state) =>
+      documentThemeId(
+        state.matches.map((match) => match.routeId),
+        themePreview?.id ?? siteConfig?.theme.id,
+      ),
+  });
 
   return (
     <html
       lang={locale}
       suppressHydrationWarning
-      style={(theme as ThemeComponents).getDocumentStyle?.(siteConfig)}
+      data-theme={themeId}
+      style={getFuwariThemeStyle(siteConfig, liveHue)}
     >
       <head>
         <HeadContent />
       </head>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
-        <TanStackDevtools
-          config={{
-            position: "bottom-right",
-          }}
-          plugins={[
-            {
-              name: "Tanstack Router",
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-            TanStackQueryDevtools,
-          ]}
-        />
+        <ColourSchemeProvider>{children}</ColourSchemeProvider>
+        <ClientOnly>
+          <Suspense fallback={null}>
+            <AppDevtools />
+          </Suspense>
+        </ClientOnly>
         <Scripts />
       </body>
     </html>

@@ -1,4 +1,4 @@
-﻿node_modules
+node_modules
 .DS_Store
 dist
 dist-ssr
@@ -13,8 +13,13 @@ count.txt
 .vinxi
 todos.json
 drizzle
+tmp/
 test.http
 .secrets
-1wrangler.jsonc
-/.vs
-/clearn
+docs/superpowers/
+.cache/
+*.tsbuildinfo
+.fallow
+.scratch
+# cf build output
+.cloudflare

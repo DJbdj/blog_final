@@ -1,59 +1,75 @@
 import { createAuthMiddleware } from "@better-auth/core/api";
 import { APIError } from "@better-auth/core/error";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { getSessionFromCtx } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
+import { emailOTP } from "better-auth/plugins";
 import { renderToStaticMarkup } from "react-dom/server";
+import { resolveSiteConfig } from "@/features/config/config.resolve";
+import * as ConfigRepo from "@/features/config/data/config.data";
 import { AuthEmail } from "@/features/email/templates/AuthEmail";
+import {
+  emailSiteOf,
+  type EmailSite,
+} from "@/features/email/templates/email-theme";
+import {
+  inspectApiKeyManagementAccess,
+  isApiKeyManagementPath,
+  sendsApiKey,
+} from "@/lib/auth/api-key-guard";
 import { createAuthConfig } from "@/lib/auth/auth.config";
+import { getRateLimiter } from "@/lib/do/rate-limiter-binding";
 import * as authSchema from "@/lib/db/schema/auth.table";
 import { serverEnv } from "@/lib/env/server.env";
-import type { Locale } from "@/lib/i18n";
 import { m } from "@/paraglide/messages";
-import { getLocale } from "@/paraglide/runtime";
 
 async function checkEmailRateLimit(
-  env: Env,
   scope: string,
   email: string,
-): Promise<boolean> {
+): Promise<{ allowed: boolean; retryAfterMs: number }> {
   const identifier = `${scope}:${email.toLowerCase().trim()}`;
-  const id = env.RATE_LIMITER.idFromName(identifier);
-  const rateLimiter = env.RATE_LIMITER.get(id);
-  const result = await rateLimiter.checkLimit({
-    capacity: 3,
+  const rateLimiter = await getRateLimiter(identifier);
+  const { allowed, retryAfterMs } = await rateLimiter.checkLimit({
+    capacity: 5,
     interval: "1h",
   });
-  return result.allowed;
+  return { allowed, retryAfterMs };
+}
+
+// Email + password sign-in is retained alongside GitHub OAuth and Sign-in Code.
+// Unused sign-up, reset, verification-link, and non-sign-in OTP endpoints stay
+// switched off.
+const DISABLED_AUTH_PATHS = [
+  "/sign-up/email",
+  "/request-password-reset",
+  "/reset-password",
+  "/send-verification-email",
+  "/verify-email",
+  "/email-otp/check-verification-otp",
+  "/email-otp/verify-email",
+  "/email-otp/request-password-reset",
+  "/email-otp/reset-password",
+  "/forget-password/email-otp",
+  "/email-otp/request-email-change",
+  "/email-otp/change-email",
+];
+
+async function getEmailSite(db: DB): Promise<EmailSite> {
+  return emailSiteOf(resolveSiteConfig(await ConfigRepo.getSystemConfig(db)));
 }
 
 export function getAuth({ db, env }: { db: DB; env: Env }) {
   const {
     BETTER_AUTH_SECRET,
     BETTER_AUTH_URL,
-    ADMIN_EMAIL,
     LOCALE,
     GITHUB_CLIENT_ID,
     GITHUB_CLIENT_SECRET,
   } = serverEnv(env);
-
-  // 固定 10 个 DO 实例池，随机选择避免冷启动
-  const PASSWORD_HASHER_POOL_SIZE = 10;
-  function getPasswordHasher() {
-    const index = Math.floor(Math.random() * PASSWORD_HASHER_POOL_SIZE);
-    const id = env.PASSWORD_HASHER.idFromName(`hasher-${index}`);
-    return env.PASSWORD_HASHER.get(id);
-  }
-
-  function getAuthEmailLocale(): Locale {
-    try {
-      return getLocale();
-    } catch {
-      return LOCALE;
-    }
-  }
+  const config = createAuthConfig();
 
   return betterAuth({
-    ...createAuthConfig(),
+    ...config,
     socialProviders: {
       github: {
         clientId: GITHUB_CLIENT_ID,
@@ -62,72 +78,98 @@ export function getAuth({ db, env }: { db: DB; env: Env }) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-up/email") return;
+        if (ctx.path === "/email-otp/send-verification-otp") {
+          const email =
+            typeof ctx.body?.email === "string" ? ctx.body.email.trim() : "";
+          if (!email) return;
 
-        const email =
-          typeof ctx.body?.email === "string" ? ctx.body.email.trim() : "";
-        if (!email) return;
+          // Per-email limit: 5 Sign-in Codes per hour. A code creates a User
+          // for any email, so refusing openly reveals nothing about Users.
+          const limit = await checkEmailRateLimit("sign-in-code", email);
+          if (limit.allowed) return;
 
-        const allowed = await checkEmailRateLimit(env, "email-signup", email);
-        if (allowed) return;
+          throw new APIError(
+            "TOO_MANY_REQUESTS",
+            {
+              code: "RATE_LIMITED",
+              message: "Too Many Requests",
+              retryAfterMs: limit.retryAfterMs,
+            },
+            {
+              "Retry-After": String(
+                Math.max(1, Math.ceil(limit.retryAfterMs / 1000)),
+              ),
+            },
+          );
+        }
 
-        throw APIError.from("BAD_REQUEST", {
-          code: "RATE_LIMITED",
-          message: "Too many sign up attempts",
+        if (!isApiKeyManagementPath(ctx.path)) return;
+
+        const headers = ctx.headers ?? ctx.request?.headers ?? null;
+        const hasApiKeyHeader = sendsApiKey(headers);
+        let role: string | null = null;
+        if (ctx.request && !hasApiKeyHeader) {
+          const session = await getSessionFromCtx(ctx);
+          const user = session?.user as { role?: string | null } | undefined;
+          role = user?.role ?? null;
+        }
+        const denial = inspectApiKeyManagementAccess({
+          path: ctx.path,
+          headers,
+          isHttpRequest: Boolean(ctx.request),
+          role,
+        });
+        if (!denial.denied) return;
+
+        throw APIError.from("FORBIDDEN", {
+          code: denial.code,
+          message:
+            denial.code === "API_KEY_CANNOT_MANAGE_API_KEYS"
+              ? "API keys cannot manage API keys"
+              : "Only an Admin can manage API keys",
         });
       }),
     },
-    emailAndPassword: {
-      enabled: true,
-      requireEmailVerification: true,
-      password: {
-        hash: (password: string) => getPasswordHasher().hash(password),
-        verify: (params: { hash: string; password: string }) =>
-          getPasswordHasher().verify(params),
-      },
-      sendResetPassword: async ({ user, url }) => {
-        // Per-email rate limit: 3 per hour — silently skip if exceeded
-        const allowed = await checkEmailRateLimit(
-          env,
-          "email-reset",
-          user.email,
-        );
-        if (!allowed) return;
+    plugins: [
+      ...config.plugins,
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 10 * 60,
+        allowedAttempts: 3,
+        storeOTP: "hashed",
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          // Only Sign-in Codes are emailed; the other OTP types belong to
+          // flows this blog does not offer.
+          if (type !== "sign-in") return;
 
-        const locale = getAuthEmailLocale();
-        const emailHtml = renderToStaticMarkup(
-          AuthEmail({ locale, type: "reset-password", url }),
-        );
+          const emailHtml = renderToStaticMarkup(
+            AuthEmail({
+              locale: LOCALE,
+              site: await getEmailSite(db),
+              type: "sign-in-code",
+              code: otp,
+            }),
+          );
 
-        await env.QUEUE.send({
-          type: "EMAIL",
-          data: {
-            to: user.email,
-            subject: m.email_auth_reset_subject({}, { locale }),
-            html: emailHtml,
-          },
-        });
-      },
-    },
-    emailVerification: {
-      // 发送验证邮件
-      sendVerificationEmail: async ({ user, url }) => {
-        const locale = getAuthEmailLocale();
-        const emailHtml = renderToStaticMarkup(
-          AuthEmail({ locale, type: "verify-email", url }),
-        );
-
-        await env.QUEUE.send({
-          type: "EMAIL",
-          data: {
-            to: user.email,
-            subject: m.email_auth_verification_subject({}, { locale }),
-            html: emailHtml,
-          },
-        });
-      },
-    },
-    // 邮箱验证：管理员自动验证，普通用户需要邮件验证
+          await env.QUEUE.send({
+            type: "EMAIL",
+            data: {
+              to: email,
+              subject: m.email_auth_sign_in_code_subject(
+                {},
+                { locale: LOCALE },
+              ),
+              html: emailHtml,
+            },
+          });
+        },
+      }),
+    ],
+    disabledPaths: DISABLED_AUTH_PATHS,
+    // handleAuthRequest rate limits auth POSTs through the RateLimiter Durable
+    // Object; Better Auth's per-isolate limiter would answer the Sign-in Code
+    // paths first, with a different 429 shape.
+    rateLimit: { enabled: false },
     database: drizzleAdapter(db, {
       provider: "sqlite",
       schema: authSchema,
@@ -136,11 +178,13 @@ export function getAuth({ db, env }: { db: DB; env: Env }) {
       user: {
         create: {
           before: async (user) => {
-            if (user.email === ADMIN_EMAIL) {
-              return { data: { ...user, role: "admin", emailVerified: true } };
+            const existing = await db.query.user.findFirst({
+              columns: { id: true },
+            });
+            if (!existing) {
+              return { data: { ...user, role: "admin" } };
             }
-            // 普通用户不自动验证，需要等待邮件验证
-            return { data: { ...user, emailVerified: false } };
+            return { data: user };
           },
         },
       },
@@ -152,3 +196,28 @@ export function getAuth({ db, env }: { db: DB; env: Env }) {
 
 export type Auth = ReturnType<typeof getAuth>;
 export type Session = Auth["$Infer"]["Session"];
+
+// Building an instance costs milliseconds of CPU, and SSR evaluates a fresh
+// oRPC context for every procedure call, so instances are keyed by the
+// request's ExecutionContext: each Worker invocation gets its own, and every
+// context and the session query within it share it. An instance never
+// outlives its request, since its hooks hold that request's env and db.
+const authByRequest = new WeakMap<ExecutionContext<unknown>, Auth>();
+
+/** The request's Better Auth instance, built on first use. */
+export function getRequestAuth({
+  db,
+  env,
+  executionCtx,
+}: {
+  db: DB;
+  env: Env;
+  executionCtx: ExecutionContext<unknown>;
+}): Auth {
+  let auth = authByRequest.get(executionCtx);
+  if (!auth) {
+    auth = getAuth({ db, env });
+    authByRequest.set(executionCtx, auth);
+  }
+  return auth;
+}

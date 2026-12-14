@@ -1,10 +1,48 @@
-import { and, count, desc, eq, like, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { buildCommentWhereClause } from "@/features/comments/data/helper";
+import {
+  COMMENT_PAGE_SIZE,
+  COMMENT_REPLY_PREVIEW_LIMIT,
+} from "@/features/comments/comment-thread";
+import type { CommentTarget } from "@/features/comments/comment-target";
+import {
+  buildCommentWhereClause,
+  targetCondition,
+} from "@/features/comments/data/helper";
+import { momentStartsWithVideo } from "@/features/moments/data/moments.data";
 import type { CommentStatus } from "@/lib/db/schema";
-import { CommentsTable, PostsTable, user } from "@/lib/db/schema";
+import { CommentsTable, MomentsTable, PostsTable, user } from "@/lib/db/schema";
 
-const DEFAULT_PAGE_SIZE = 20;
+const commentListColumns = {
+  id: CommentsTable.id,
+  content: CommentsTable.content,
+  rootId: CommentsTable.rootId,
+  replyToCommentId: CommentsTable.replyToCommentId,
+  postId: CommentsTable.postId,
+  momentId: CommentsTable.momentId,
+  userId: CommentsTable.userId,
+  status: CommentsTable.status,
+  createdAt: CommentsTable.createdAt,
+  updatedAt: CommentsTable.updatedAt,
+  user: {
+    id: user.id,
+    name: user.name,
+    image: user.image,
+    role: user.role,
+    mutedAt: user.mutedAt,
+  },
+};
 
 export async function insertComment(
   db: DB,
@@ -20,47 +58,46 @@ export async function findCommentById(db: DB, id: number) {
   });
 }
 
-export async function getRootCommentsByPostId(
+function visibleRootCondition(db: DB, target: CommentTarget) {
+  const threadReplies = alias(CommentsTable, "thread_replies");
+  return and(
+    targetCondition(target),
+    isNull(CommentsTable.rootId),
+    or(
+      eq(CommentsTable.status, "published"),
+      and(
+        eq(CommentsTable.status, "deleted"),
+        exists(
+          db
+            .select({ id: threadReplies.id })
+            .from(threadReplies)
+            .where(
+              and(
+                eq(threadReplies.rootId, CommentsTable.id),
+                eq(threadReplies.status, "published"),
+              ),
+            ),
+        ),
+      ),
+    ),
+  );
+}
+
+export async function getRootComments(
   db: DB,
-  postId: number,
+  target: CommentTarget,
   options: {
     offset?: number;
     limit?: number;
-    status?: CommentStatus | Array<CommentStatus>;
-    viewerId?: string;
   } = {},
 ) {
-  const { offset = 0, limit = DEFAULT_PAGE_SIZE, status, viewerId } = options;
-
-  const conditions = buildCommentWhereClause({
-    postId,
-    status,
-    viewerId,
-    rootOnly: true,
-  });
+  const { offset = 0, limit = COMMENT_PAGE_SIZE } = options;
 
   const comments = await db
-    .select({
-      id: CommentsTable.id,
-      content: CommentsTable.content,
-      rootId: CommentsTable.rootId,
-      replyToCommentId: CommentsTable.replyToCommentId,
-      postId: CommentsTable.postId,
-      userId: CommentsTable.userId,
-      status: CommentsTable.status,
-      aiReason: CommentsTable.aiReason,
-      createdAt: CommentsTable.createdAt,
-      updatedAt: CommentsTable.updatedAt,
-      user: {
-        id: user.id,
-        name: user.name,
-        image: user.image,
-        role: user.role,
-      },
-    })
+    .select(commentListColumns)
     .from(CommentsTable)
     .leftJoin(user, eq(CommentsTable.userId, user.id))
-    .where(conditions)
+    .where(visibleRootCondition(db, target))
     .orderBy(desc(CommentsTable.createdAt))
     .limit(Math.min(limit, 100))
     .offset(offset);
@@ -68,47 +105,77 @@ export async function getRootCommentsByPostId(
   return comments;
 }
 
-export async function getRootCommentsByPostIdCount(
+export async function getVisibleRootById(
   db: DB,
-  postId: number,
-  options: {
-    status?: CommentStatus | Array<CommentStatus>;
-    viewerId?: string;
-  } = {},
+  target: CommentTarget,
+  rootId: number,
 ) {
-  const { status, viewerId } = options;
+  const comments = await db
+    .select(commentListColumns)
+    .from(CommentsTable)
+    .leftJoin(user, eq(CommentsTable.userId, user.id))
+    .where(and(visibleRootCondition(db, target), eq(CommentsTable.id, rootId)))
+    .limit(1);
 
-  const conditions = buildCommentWhereClause({
-    postId,
-    status,
-    viewerId,
-    rootOnly: true,
-  });
+  return comments[0] ?? null;
+}
 
+export async function getPublishedCommentsCount(db: DB, target: CommentTarget) {
   const result = await db
     .select({ count: count() })
     .from(CommentsTable)
-    .where(conditions);
+    .where(and(targetCondition(target), eq(CommentsTable.status, "published")));
 
   return result[0].count;
+}
+
+export async function getPublishedReplyCountsByRootIds(
+  db: DB,
+  target: CommentTarget,
+  rootIds: Array<number>,
+) {
+  const counts = new Map<number, number>();
+  if (rootIds.length === 0) {
+    return counts;
+  }
+
+  const rows = await db
+    .select({
+      rootId: CommentsTable.rootId,
+      value: count(),
+    })
+    .from(CommentsTable)
+    .where(
+      and(
+        targetCondition(target),
+        inArray(CommentsTable.rootId, rootIds),
+        eq(CommentsTable.status, "published"),
+      ),
+    )
+    .groupBy(CommentsTable.rootId);
+
+  for (const row of rows) {
+    if (row.rootId != null) {
+      counts.set(row.rootId, row.value);
+    }
+  }
+  return counts;
 }
 
 export async function getReplyCountByRootId(
   db: DB,
-  postId: number,
+  target: CommentTarget,
   rootId: number,
   options: {
     status?: CommentStatus | Array<CommentStatus>;
-    viewerId?: string;
   } = {},
 ) {
-  const { status, viewerId } = options;
+  const { status } = options;
 
   const conditions = buildCommentWhereClause({
-    postId,
+    target,
     rootId,
     status,
-    viewerId,
   });
 
   const result = await db
@@ -117,116 +184,96 @@ export async function getReplyCountByRootId(
     .where(conditions);
 
   return result[0].count;
+}
+
+/** A reply also carries who it answers, resolved in the same query. */
+const replyToComment = alias(CommentsTable, "reply_to_comment");
+const replyToUser = alias(user, "reply_to_user");
+const replyListColumns = {
+  ...commentListColumns,
+  replyTo: { id: replyToUser.id, name: replyToUser.name },
+};
+
+function selectReplies(db: DB) {
+  return db
+    .select(replyListColumns)
+    .from(CommentsTable)
+    .leftJoin(user, eq(CommentsTable.userId, user.id))
+    .leftJoin(
+      replyToComment,
+      eq(CommentsTable.replyToCommentId, replyToComment.id),
+    )
+    .leftJoin(replyToUser, eq(replyToComment.userId, replyToUser.id));
 }
 
 export async function getRepliesByRootId(
   db: DB,
-  postId: number,
+  target: CommentTarget,
   rootId: number,
   options: {
     offset?: number;
     limit?: number;
-    status?: CommentStatus | Array<CommentStatus>;
-    viewerId?: string;
   } = {},
 ) {
-  const { offset = 0, limit = DEFAULT_PAGE_SIZE, status, viewerId } = options;
+  const { offset = 0, limit = COMMENT_PAGE_SIZE } = options;
 
-  const conditions = buildCommentWhereClause({
-    postId,
-    rootId,
-    status,
-    viewerId,
-  });
-
-  const replies = await db
-    .select({
-      id: CommentsTable.id,
-      content: CommentsTable.content,
-      rootId: CommentsTable.rootId,
-      replyToCommentId: CommentsTable.replyToCommentId,
-      postId: CommentsTable.postId,
-      userId: CommentsTable.userId,
-      status: CommentsTable.status,
-      aiReason: CommentsTable.aiReason,
-      createdAt: CommentsTable.createdAt,
-      updatedAt: CommentsTable.updatedAt,
-      user: {
-        id: user.id,
-        name: user.name,
-        image: user.image,
-        role: user.role,
-      },
-    })
-    .from(CommentsTable)
-    .leftJoin(user, eq(CommentsTable.userId, user.id))
-    .where(conditions)
-    .orderBy(CommentsTable.createdAt)
+  return await selectReplies(db)
+    .where(and(targetCondition(target), eq(CommentsTable.rootId, rootId)))
+    .orderBy(CommentsTable.createdAt, CommentsTable.id)
     .limit(Math.min(limit, 100))
     .offset(offset);
-
-  // Fetch replyTo user info separately for each reply
-  const repliesWithReplyTo = await Promise.all(
-    replies.map(async (reply) => {
-      if (!reply.replyToCommentId) {
-        return { ...reply, replyTo: null };
-      }
-
-      const replyToComment = await findCommentById(db, reply.replyToCommentId);
-      if (!replyToComment) {
-        return { ...reply, replyTo: null };
-      }
-
-      if (!replyToComment.userId) {
-        return { ...reply, replyTo: null };
-      }
-
-      const replyToUserInfo = await db.query.user.findFirst({
-        where: eq(user.id, replyToComment.userId),
-        columns: {
-          id: true,
-          name: true,
-        },
-      });
-
-      return {
-        ...reply,
-        replyTo: replyToUserInfo
-          ? { id: replyToUserInfo.id, name: replyToUserInfo.name }
-          : null,
-      };
-    }),
-  );
-
-  return repliesWithReplyTo;
 }
 
-export async function getRepliesByRootIdCount(
+/** The first replies of every given root in one query, not one per root. */
+export async function getReplyPreviewsByRootIds(
   db: DB,
-  postId: number,
-  rootId: number,
-  options: {
-    status?: CommentStatus | Array<CommentStatus>;
-    viewerId?: string;
-  } = {},
+  target: CommentTarget,
+  rootIds: Array<number>,
 ) {
-  const { status, viewerId } = options;
+  const previews = new Map<
+    number,
+    Awaited<ReturnType<typeof getRepliesByRootId>>
+  >();
+  if (rootIds.length === 0) {
+    return previews;
+  }
 
-  const conditions = buildCommentWhereClause({
-    postId,
-    rootId,
-    status,
-    viewerId,
-  });
-
-  const result = await db
-    .select({ count: count() })
+  const ranked = db
+    .select({
+      id: CommentsTable.id,
+      position:
+        sql<number>`row_number() over (partition by ${CommentsTable.rootId} order by ${CommentsTable.createdAt}, ${CommentsTable.id})`.as(
+          "position",
+        ),
+    })
     .from(CommentsTable)
-    .where(conditions);
+    .where(and(targetCondition(target), inArray(CommentsTable.rootId, rootIds)))
+    .as("ranked_replies");
 
-  return result[0].count;
+  const rows = await selectReplies(db)
+    .innerJoin(ranked, eq(CommentsTable.id, ranked.id))
+    .where(lte(ranked.position, COMMENT_REPLY_PREVIEW_LIMIT))
+    .orderBy(CommentsTable.createdAt, CommentsTable.id);
+
+  for (const row of rows) {
+    if (row.rootId == null) {
+      continue;
+    }
+    const replies = previews.get(row.rootId);
+    if (replies) {
+      replies.push(row);
+    } else {
+      previews.set(row.rootId, [row]);
+    }
+  }
+  return previews;
 }
 
+/**
+ * A User's own Comments, newest first, each with what names its page: the
+ * Post's public slug (null while the Post is not public), or the Moment's
+ * text and whether it has a video, from which its heading is made.
+ */
 export async function getCommentsByUserId(
   db: DB,
   userId: string,
@@ -236,117 +283,26 @@ export async function getCommentsByUserId(
     status?: CommentStatus | Array<CommentStatus>;
   } = {},
 ) {
-  const { offset = 0, limit = DEFAULT_PAGE_SIZE, status } = options;
+  const { offset = 0, limit = COMMENT_PAGE_SIZE, status } = options;
 
   const conditions = buildCommentWhereClause({ userId, status });
 
   const comments = await db
-    .select()
+    .select({
+      comment: CommentsTable,
+      postSlug: PostsTable.publicSlug,
+      momentText: MomentsTable.text,
+      momentStartsWithVideo,
+    })
     .from(CommentsTable)
+    .leftJoin(PostsTable, eq(CommentsTable.postId, PostsTable.id))
+    .leftJoin(MomentsTable, eq(CommentsTable.momentId, MomentsTable.id))
     .where(conditions)
     .orderBy(desc(CommentsTable.createdAt))
     .limit(Math.min(limit, 100))
     .offset(offset);
 
   return comments;
-}
-
-export async function getAllComments(
-  db: DB,
-  options: {
-    offset?: number;
-    limit?: number;
-    status?: CommentStatus | Array<CommentStatus>;
-    postId?: number;
-    userId?: string;
-    userName?: string;
-  } = {},
-) {
-  const {
-    offset = 0,
-    limit = DEFAULT_PAGE_SIZE,
-    status,
-    postId,
-    userId,
-    userName,
-  } = options;
-
-  const conditions = buildCommentWhereClause({ status, postId, userId });
-  const finalConditions = userName
-    ? and(conditions, like(user.name, `%${userName}%`))
-    : conditions;
-
-  const parentComment = alias(CommentsTable, "parent_comment");
-  const parentUser = alias(user, "parent_user");
-
-  const comments = await db
-    .select({
-      id: CommentsTable.id,
-      content: CommentsTable.content,
-      rootId: CommentsTable.rootId,
-      replyToCommentId: CommentsTable.replyToCommentId,
-      postId: CommentsTable.postId,
-      userId: CommentsTable.userId,
-      status: CommentsTable.status,
-      aiReason: CommentsTable.aiReason,
-      createdAt: CommentsTable.createdAt,
-      updatedAt: CommentsTable.updatedAt,
-      user: {
-        id: user.id,
-        name: user.name,
-        image: user.image,
-        role: user.role,
-      },
-      post: {
-        title: PostsTable.title,
-        slug: PostsTable.slug,
-      },
-      replyToUser: {
-        id: parentUser.id,
-        name: parentUser.name,
-      },
-    })
-    .from(CommentsTable)
-    .leftJoin(user, eq(CommentsTable.userId, user.id))
-    .leftJoin(PostsTable, eq(CommentsTable.postId, PostsTable.id))
-    .leftJoin(
-      parentComment,
-      eq(CommentsTable.replyToCommentId, parentComment.id),
-    )
-    .leftJoin(parentUser, eq(parentComment.userId, parentUser.id))
-    .where(finalConditions)
-    .orderBy(desc(CommentsTable.createdAt))
-    .limit(Math.min(limit, 100))
-    .offset(offset);
-
-  return comments;
-}
-
-export async function getAllCommentsCount(
-  db: DB,
-  options: {
-    status?: CommentStatus | Array<CommentStatus>;
-    postId?: number;
-    userId?: string;
-    userName?: string;
-  } = {},
-) {
-  const { status, postId, userId, userName } = options;
-
-  const conditions = buildCommentWhereClause({ status, postId, userId });
-  const finalConditions = userName
-    ? and(conditions, like(user.name, `%${userName}%`))
-    : conditions;
-
-  let query = db.select({ count: count() }).from(CommentsTable).$dynamic();
-
-  if (userName) {
-    query = query.leftJoin(user, eq(CommentsTable.userId, user.id));
-  }
-
-  const result = await query.where(finalConditions);
-
-  return result[0].count;
 }
 
 export async function updateComment(
@@ -360,33 +316,6 @@ export async function updateComment(
     .where(eq(CommentsTable.id, id))
     .returning();
   return comment;
-}
-
-export async function deleteComment(db: DB, id: number) {
-  await db.delete(CommentsTable).where(eq(CommentsTable.id, id));
-}
-
-export async function getUserCommentStats(db: DB, userId: string) {
-  const [stats] = await db
-    .select({
-      totalComments: count(),
-      rejectedComments: sql<number>`sum(case when ${CommentsTable.status} = 'deleted' then 1 else 0 end)`,
-    })
-    .from(CommentsTable)
-    .where(eq(CommentsTable.userId, userId));
-
-  const [userInfo] = await db
-    .select({
-      registeredAt: user.createdAt,
-    })
-    .from(user)
-    .where(eq(user.id, userId));
-
-  return {
-    totalComments: stats.totalComments || 0,
-    rejectedComments: Number(stats.rejectedComments) || 0,
-    registeredAt: userInfo.registeredAt,
-  };
 }
 
 export async function getCommentAuthorWithEmail(db: DB, commentId: number) {
@@ -417,4 +346,33 @@ export async function getCommentAuthorWithEmail(db: DB, commentId: number) {
     email: result[0].userEmail,
     role: result[0].userRole,
   };
+}
+
+/** Handling a Comment is bookkeeping, not an edit: `updated_at` stays. */
+export const keepUpdatedAt = { updatedAt: sql`${CommentsTable.updatedAt}` };
+
+/** Sets when an Admin handled a Comment; null puts it back in the queue. */
+export async function setCommentHandledAt(
+  db: DB,
+  id: number,
+  handledAt: Date | null,
+) {
+  const [comment] = await db
+    .update(CommentsTable)
+    .set({ handledAt, ...keepUpdatedAt })
+    .where(eq(CommentsTable.id, id))
+    .returning({ id: CommentsTable.id });
+  return comment ?? null;
+}
+
+/** Marks a Comment handled unless it already is, keeping the first time. */
+export async function markCommentHandledOnce(
+  db: DB,
+  id: number,
+  handledAt: Date,
+) {
+  await db
+    .update(CommentsTable)
+    .set({ handledAt, ...keepUpdatedAt })
+    .where(and(eq(CommentsTable.id, id), isNull(CommentsTable.handledAt)));
 }

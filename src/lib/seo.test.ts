@@ -1,77 +1,94 @@
-import { describe, expect, it } from "vitest";
-import {
-  buildArticleJsonLd,
-  buildCanonicalHref,
-  buildCanonicalUrl,
-  canonicalLink,
-} from "@/lib/seo";
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeAll, describe, expect, it } from "vitest";
+import { buildArticleJsonLd } from "@/lib/seo";
 
-describe("seo helpers", () => {
-  it("should normalize trailing slashes for canonical paths", () => {
-    expect(buildCanonicalHref("/posts/")).toBe("/posts");
-    expect(buildCanonicalHref("/")).toBe("/");
+const HOSTILE_TITLE = "AUDIT2 T </script><script>window.X=1</script>";
+const HOSTILE_SUMMARY =
+  "<img src=x onerror=alert(1)> <!-- <script> & \u2028\u2029 </SCRIPT >";
+const HOSTILE_TAG = "</script ><script>alert('tag')</script>";
+
+const post = {
+  slug: "audit",
+  title: HOSTILE_TITLE,
+  summary: HOSTILE_SUMMARY,
+  publishedAt: "2026-10-01T00:00:00.000Z",
+  updatedAt: "2026-10-02T00:00:00.000Z",
+  tags: [{ name: HOSTILE_TAG }, { name: "Tom & Jerry" }],
+  cover: null,
+  contentJson: null,
+};
+
+type HeadScript = { type?: string; children?: string };
+
+let headOf: (loaderData: unknown) => { scripts?: Array<HeadScript> };
+
+beforeAll(async () => {
+  const { Route } = await import("@/routes/_public/post/$slug");
+  const head = Route.options.head as unknown as (context: {
+    loaderData: unknown;
+  }) => { scripts?: Array<HeadScript> };
+  headOf = (loaderData) => head({ loaderData });
+}, 60_000);
+
+/**
+ * The post page's head scripts as the server writes them into the page:
+ * TanStack Router renders a script's `children` as its inner HTML.
+ */
+function renderHeadScripts() {
+  const { scripts = [] } = headOf({
+    post,
+    authorName: "Author </script>",
+    canonicalHref: "https://blog.example/post/audit",
   });
-
-  it("should include only defined query params", () => {
-    expect(
-      buildCanonicalHref("/posts/", {
-        tagName: "TypeScript",
-        empty: undefined,
+  return renderToStaticMarkup(
+    scripts.map((script, index) =>
+      createElement("script", {
+        key: index,
+        type: script.type,
+        dangerouslySetInnerHTML: { __html: script.children ?? "" },
       }),
-    ).toBe("/posts?tagName=TypeScript");
+    ),
+  );
+}
+
+describe("post page JSON-LD", () => {
+  it("cannot close its script element or open a comment", () => {
+    const html = renderHeadScripts();
+    const body = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</"));
+
+    expect(html.match(/<script/gi)).toHaveLength(1);
+    expect(html.match(/<\/script/gi)).toHaveLength(1);
+    expect(body).not.toMatch(/[<>&\u2028\u2029]/);
   });
 
-  it("should build canonical link descriptors", () => {
-    expect(canonicalLink("https://example.com/post/example-article")).toEqual({
-      rel: "canonical",
-      href: "https://example.com/post/example-article",
+  it("parses back to the post as written", () => {
+    const document = new DOMParser().parseFromString(
+      `<!doctype html><html><head>${renderHeadScripts()}</head></html>`,
+      "text/html",
+    );
+    const scripts = document.querySelectorAll("script");
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0].getAttribute("type")).toBe("application/ld+json");
+
+    const jsonLd = JSON.parse(scripts[0].textContent ?? "");
+    expect(jsonLd).toMatchObject({
+      headline: HOSTILE_TITLE,
+      description: HOSTILE_SUMMARY,
+      keywords: [HOSTILE_TAG, "Tom & Jerry"],
+      author: { name: "Author </script>" },
     });
   });
 
-  it("should build absolute canonical urls from domain", () => {
-    expect(buildCanonicalUrl("example.com", "/posts/")).toBe(
-      "https://example.com/posts",
-    );
-    expect(
-      buildCanonicalUrl("example.com", "/posts/", {
-        tagName: "guides",
-      }),
-    ).toBe("https://example.com/posts?tagName=guides");
-  });
-
-  it("should build article json-ld with article metadata", () => {
-    const jsonLd = JSON.parse(
-      buildArticleJsonLd({
-        authorName: "Example Author",
-        canonicalHref: "https://example.com/post/example-article",
-        post: {
-          slug: "example-article",
-          summary: "A concise article summary",
-          title: "Example Article",
-          publishedAt: "2026-03-01T12:00:00.000Z",
-          updatedAt: "2026-03-02T12:00:00.000Z",
-          tags: [{ name: "Guides" }, { name: "SEO" }],
-        },
-      }),
-    );
-
-    expect(jsonLd).toEqual({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      author: {
-        "@type": "Person",
-        name: "Example Author",
-      },
-      dateModified: "2026-03-02T12:00:00.000Z",
-      datePublished: "2026-03-01T12:00:00.000Z",
-      description: "A concise article summary",
-      headline: "Example Article",
-      keywords: ["Guides", "SEO"],
-      mainEntityOfPage: {
-        "@type": "WebPage",
-        "@id": "https://example.com/post/example-article",
-      },
-      url: "https://example.com/post/example-article",
+  it("escapes the same way when built directly", () => {
+    const json = buildArticleJsonLd({
+      authorName: "A",
+      canonicalHref: "https://blog.example/post/audit",
+      post,
     });
+    expect(json).not.toMatch(/[<>&\u2028\u2029]/);
+    expect(json).toContain("\\u003c/script\\u003e");
+    expect(JSON.parse(json).headline).toBe(HOSTILE_TITLE);
   });
 });

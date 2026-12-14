@@ -1,57 +1,12 @@
-import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
-import type { DB as DBType } from "@/lib/db";
-import type { Locale } from "@/lib/i18n";
 import type {
   Auth as AuthType,
   Session as SessionType,
 } from "@/lib/auth/auth.server";
+import type { DB as DBType } from "@/lib/db";
 import type { QueueMessage } from "@/lib/queue/queue.schema";
-import type { ThemeRouterConfig, ThemeName } from "@/features/theme/registry";
 
 declare global {
-  interface PostProcessWorkflowParams {
-    postId: number;
-    isPublished: boolean;
-    publishedAt?: string;
-    isFuturePost?: boolean;
-  }
-
-  interface PostAutoSnapshotWorkflowParams {
-    postId: number;
-    quietWindowSeconds?: number;
-  }
-
-  interface ScheduledPublishWorkflowParams {
-    postId: number;
-    publishedAt: string;
-  }
-
-  interface CommentModerationWorkflowParams {
-    commentId: number;
-  }
-
-  interface ExportWorkflowParams {
-    taskId: string;
-    postIds?: Array<number>;
-    status?: "draft" | "published";
-    locale?: Locale;
-  }
-
-  interface ImportWorkflowParams {
-    taskId: string;
-    r2Key: string;
-    mode: "native" | "markdown";
-    locale?: Locale;
-  }
-
   interface Env extends Cloudflare.Env {
-    POST_PROCESS_WORKFLOW: Workflow<PostProcessWorkflowParams>;
-    POST_AUTO_SNAPSHOT_WORKFLOW: Workflow<PostAutoSnapshotWorkflowParams>;
-    COMMENT_MODERATION_WORKFLOW: Workflow<CommentModerationWorkflowParams>;
-    SCHEDULED_PUBLISH_WORKFLOW: Workflow<ScheduledPublishWorkflowParams>;
-    EXPORT_WORKFLOW: Workflow<ExportWorkflowParams>;
-    IMPORT_WORKFLOW: Workflow<ImportWorkflowParams>;
-    OAUTH_PROVIDER?: OAuthHelpers;
     QUEUE: Queue<QueueMessage>;
   }
 
@@ -68,7 +23,7 @@ declare global {
   };
 
   type SessionContext = DbContext & {
-    auth: Auth;
+    getAuth: () => Promise<Auth>;
     session: Session | null;
   };
 
@@ -77,6 +32,8 @@ declare global {
   };
 
   const __APP_VERSION__: string;
-  const __THEME_NAME__: ThemeName;
-  const __THEME_CONFIG__: ThemeRouterConfig;
+  /** Identifies the deployed build; see the Workers Cache key in server.ts. */
+  const __BUILD_ID__: string;
+  /** The test fixture Theme's id in a THEME_FIXTURE=1 build; see scripts/vite-theme-fixture.ts. */
+  const __FIXTURE_THEME_IDS__: ReadonlyArray<string> | undefined;
 }

@@ -1,53 +1,70 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import theme from "@theme";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { getHomeBackgroundPreloadImages } from "@/components/layout/preload-images";
 import { siteDomainQuery } from "@/features/config/queries";
-import { pinnedPostsQuery, archivePostsQuery } from "@/features/posts/queries";
-import type { ArchivePost } from "@/features/theme/contract/pages/home";
-import { tagsQueryOptions } from "@/features/tags/queries";
+import { latestMomentsQuery } from "@/features/moments/queries";
+import {
+  HomePage,
+  POPULAR_POSTS_LIMIT,
+} from "@/features/posts/components/home-page";
+import { HomePageSkeleton } from "@/features/posts/components/home-page-skeleton";
+import { popularPostsQuery, homePostsQuery } from "@/features/posts/queries";
+import { pageSearchSchema } from "@/lib/public-search";
 import { buildCanonicalUrl, canonicalLink } from "@/lib/seo";
 
-const { featuredPostsLimit } = theme.config.home;
-
 export const Route = createFileRoute("/_public/")({
-  loader: async ({ context }) => {
-    const [, domain] = await Promise.all([
-      context.queryClient.ensureQueryData(
-        pinnedPostsQuery(featuredPostsLimit),
-      ),
+  validateSearch: pageSearchSchema,
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ context, deps }) => {
+    const [posts, domain] = await Promise.all([
+      context.queryClient.ensureQueryData(homePostsQuery(deps.page)),
       context.queryClient.ensureQueryData(siteDomainQuery),
-      context.queryClient.ensureQueryData(tagsQueryOptions),
-      context.queryClient.ensureQueryData(archivePostsQuery()),
+      context.queryClient.ensureQueryData(
+        popularPostsQuery(POPULAR_POSTS_LIMIT),
+      ),
+      context.queryClient.ensureQueryData(latestMomentsQuery),
     ]);
 
+    if (posts.page !== deps.page) {
+      throw redirect({
+        to: "/",
+        search: { page: posts.page === 1 ? undefined : posts.page },
+        replace: true,
+      });
+    }
     return {
-      canonicalHref: buildCanonicalUrl(domain, "/"),
+      canonicalHref: buildCanonicalUrl(domain, "/", {
+        page: posts.page === 1 ? undefined : String(posts.page),
+      }),
+      preloadImages: getHomeBackgroundPreloadImages(context.siteConfig),
     };
   },
   head: ({ loaderData }) => ({
-    links: [canonicalLink(loaderData?.canonicalHref ?? "/")],
+    links: [
+      canonicalLink(loaderData?.canonicalHref ?? "/"),
+      ...(loaderData?.preloadImages ?? []).map((href) => ({
+        rel: "preload" as const,
+        as: "image",
+        href,
+      })),
+    ],
   }),
   pendingComponent: HomePageSkeleton,
   component: HomeRoute,
 });
 
 function HomeRoute() {
-  const { data: pinnedPosts } = useSuspenseQuery(
-    pinnedPostsQuery(featuredPostsLimit),
+  const { page = 1 } = Route.useSearch();
+  const { data } = useSuspenseQuery(homePostsQuery(page));
+  const { data: popularPosts } = useSuspenseQuery(
+    popularPostsQuery(POPULAR_POSTS_LIMIT),
   );
-  const { data: archivePosts } = useSuspenseQuery(archivePostsQuery());
-  const { data: tags } = useSuspenseQuery(tagsQueryOptions);
-
-  // Ensure data is always an array
-  const safePinnedPosts = pinnedPosts ?? [];
-  const safeTags = tags ?? [];
-  const safeArchivePosts = archivePosts ?? [];
-
-  // 首页只展示置顶文章
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return <theme.HomePage posts={safePinnedPosts} tags={safeTags as any} archivePosts={safeArchivePosts as ArchivePost[]} />;
-}
-
-function HomePageSkeleton() {
-  return <theme.HomePageSkeleton />;
+  return (
+    <HomePage
+      posts={data.items}
+      popularPosts={popularPosts}
+      page={data.page}
+      totalPages={data.totalPages}
+    />
+  );
 }

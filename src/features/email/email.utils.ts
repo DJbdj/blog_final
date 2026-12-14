@@ -1,5 +1,4 @@
 import type { EmailUnsubscribeType } from "@/lib/db/schema";
-
 export async function generateUnsubscribeToken(
   secret: string,
   userId: string,

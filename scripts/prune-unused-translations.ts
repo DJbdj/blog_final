@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, "..");
 const messagesDir = path.join(projectRoot, "messages");
-const localeFiles = ["en.json", "zh.json"] as const;
+const localeFiles = ["en.json", "zh.json", "zh-TW.json", "ja.json"] as const;
 const scanRoots = ["src", "scripts", "tests"] as const;
 const supportedExtensions = new Set([
   ".ts",

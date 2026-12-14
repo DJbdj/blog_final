@@ -1,6 +1,8 @@
 import { ChevronDown } from "lucide-react";
-import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Menu, MenuItem } from "./menu";
+import "./field.css";
+import "./dropdown-menu.css";
 
 interface DropdownOption {
   label: string;
@@ -11,70 +13,94 @@ interface DropdownMenuProps {
   value: string;
   options: Array<DropdownOption>;
   onChange: (value: string) => void;
-  className?: string;
+  /** Names the trigger and the menu. */
+  ariaLabel: string;
+  /** Trigger content in place of the chosen option's label. */
+  trigger?: ReactNode;
+  /** Replaces the default field look of the trigger. */
+  triggerClassName?: string;
+  /** Where the menu opens; filters at a row's start open from their left edge. */
+  placement?: ComponentProps<typeof Menu>["placement"];
+  /** The menu is as wide as the trigger, for a field that fills its row. */
+  matchTriggerWidth?: boolean;
+  /**
+   * `chip` (the Admin's list toolbar): a small raised trigger that shows
+   * `ariaLabel` and the chosen option's label. With `neutral`, the value that
+   * filters nothing, it shows the name alone at that value and is tinted at
+   * any other.
+   */
+  variant?: "field" | "chip";
+  neutral?: string;
 }
 
-const DropdownMenu: React.FC<DropdownMenuProps> = ({
+/** A trigger showing the chosen option, opening a menu to pick another. */
+export default function DropdownMenu({
   value,
   options,
   onChange,
-  className = "",
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const selectedOption =
-    options.find((opt) => opt.value === value) || options[0] || { label: "", value: "" };
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  return (
-    <div className={`relative ${className}`} ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <span>{selectedOption.label}</span>
-        <ChevronDown
-          size={12}
-          className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-40 bg-popover border border-border/30 z-50 py-1 animate-in fade-in duration-200 max-h-64 overflow-y-auto custom-scrollbar rounded-sm shadow-xl">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              onClick={() => {
-                onChange(option.value);
-                setIsOpen(false);
-              }}
-              className={`w-full text-left px-3 py-2 text-xs font-mono transition-colors ${
-                value === option.value
-                  ? "text-foreground bg-accent/50"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+  ariaLabel,
+  trigger,
+  triggerClassName,
+  placement,
+  matchTriggerWidth,
+  variant = "field",
+  neutral,
+}: DropdownMenuProps) {
+  const selected =
+    options.find((option) => option.value === value) ?? options[0];
+  const chip = variant === "chip";
+  const filtering = neutral !== undefined && value !== neutral;
+  const chipTrigger = (
+    <>
+      {ariaLabel}
+      {neutral === undefined || filtering ? <b>{selected?.label}</b> : null}
+      <ChevronDown size={14} aria-hidden />
+    </>
   );
-};
-
-export default DropdownMenu;
+  return (
+    <Menu
+      label={ariaLabel}
+      trigger={
+        trigger ??
+        (chip ? (
+          chipTrigger
+        ) : (
+          <>
+            <span className="truncate">{selected?.label}</span>
+            <ChevronDown
+              size={14}
+              aria-hidden
+              className="shrink-0 fuwari-text-50 transition-transform duration-200 group-aria-expanded:rotate-180"
+            />
+          </>
+        ))
+      }
+      triggerClassName={
+        triggerClassName ??
+        (chip
+          ? "fuwari-chip-trigger"
+          : "group fuwari-input inline-flex w-auto items-center gap-2 text-left")
+      }
+      triggerData={
+        chip ? { "data-active": filtering ? "" : undefined } : undefined
+      }
+      placement={placement}
+      matchTriggerWidth={matchTriggerWidth}
+    >
+      {options.map((option) => (
+        <MenuItem
+          key={option.value}
+          role="menuitemradio"
+          checked={option.value === value}
+          onSelect={() => onChange(option.value)}
+        >
+          {chip ? (
+            <span className="flex-1 truncate">{option.label}</span>
+          ) : (
+            option.label
+          )}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}
