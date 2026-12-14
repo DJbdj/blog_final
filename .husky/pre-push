@@ -12,6 +12,10 @@ esac
 bun run gate typecheck || exit 1
 
 if [ "$plan" = deploy ]; then
-  echo "pre-push: pushing to dev/main deploys the blog, running build, bundle budget and node tests first"
-  bun run gate build && bun run gate test:node || exit 1
+  if command -v node >/dev/null 2>&1; then
+    echo "pre-push: pushing to dev/main deploys the blog, running build, bundle budget and node tests first"
+    bun run gate build && bun run gate test:node || exit 1
+  else
+    echo "pre-push: Node.js not found in PATH (local Bun-only env); typecheck passed, skipping cf build & test:node (Cloudflare Workers Builds will run the Node build on push)"
+  fi
 fi
