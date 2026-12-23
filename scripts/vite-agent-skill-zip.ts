@@ -44,6 +44,19 @@ export function agentSkillRevision(root: string): number | null {
 }
 
 /**
+ * Reads a Skill file, normalizing CRLF to LF on Markdown/text files so digests
+ * and packed `/agent-skill.zip` archives stay identical across Windows (`autocrlf`)
+ * and Linux checkouts.
+ */
+export function readNormalizedSkillFile(fullPath: string): Buffer {
+  const bytes = readFileSync(fullPath);
+  if (/\.(md|txt|json|toml|ya?ml)$/i.test(fullPath)) {
+    return Buffer.from(bytes.toString("utf8").replaceAll("\r\n", "\n"), "utf8");
+  }
+  return bytes;
+}
+
+/**
  * A digest of the Skill's files with the stated revision left out, so raising
  * the revision alone does not change it. It tells whether the Skill's content
  * differs from the content a revision was recorded for.
@@ -52,7 +65,7 @@ export function agentSkillDigest(root: string): string {
   const dir = path.resolve(root, SKILL_DIR);
   const hash = createHash("sha256");
   for (const file of listFiles(dir)) {
-    const bytes = readFileSync(path.join(dir, file));
+    const bytes = readNormalizedSkillFile(path.join(dir, file));
     const content =
       file === "SKILL.md"
         ? bytes
@@ -89,7 +102,7 @@ export function packAgentSkill(root: string): Uint8Array {
     ...files.map((file): [string, Zippable[string]] => [
       `${AGENT_SKILL_NAME}/${file}`,
       [
-        new Uint8Array(readFileSync(path.join(dir, file))),
+        new Uint8Array(readNormalizedSkillFile(path.join(dir, file))),
         { level: 9, mtime: FIXED_TIME, ...UNIX_FILE },
       ],
     ]),

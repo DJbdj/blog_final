@@ -19,10 +19,15 @@ function filesOf(dir: string): string[] {
   });
 }
 
-const files = filesOf(skillDir).map((path) => relative(skillDir, path));
+const files = filesOf(skillDir).map((path) =>
+  relative(skillDir, path).replaceAll("\\", "/"),
+);
 const markdown = files
   .filter((f) => f.endsWith(".md"))
-  .map((f) => ({ file: f, text: readFileSync(join(skillDir, f), "utf8") }));
+  .map((f) => ({
+    file: f,
+    text: readFileSync(join(skillDir, f), "utf8").replaceAll("\r\n", "\n"),
+  }));
 
 const { response } = await openAPIHandler.handle(
   new Request("http://localhost/api/spec.json"),

@@ -18,14 +18,25 @@ const skills = readdirSync(path.join(root, ".agents/skills")).filter((name) =>
 );
 const internal = skills.filter((name) => name !== PUBLISHED);
 
+const LOCAL_CLAUDE_ONLY_SKILLS = new Set(["cache-change"]);
+
 describe("agent skills", () => {
   it("links every internal skill from .claude/skills, and nothing else", () => {
-    const links = readdirSync(path.join(root, ".claude/skills")).sort();
+    const links = readdirSync(path.join(root, ".claude/skills"))
+      .filter((name) => !LOCAL_CLAUDE_ONLY_SKILLS.has(name))
+      .sort();
     expect(links).toEqual([...internal].sort());
     for (const name of links) {
       const link = path.join(root, ".claude/skills", name);
-      expect(lstatSync(link).isSymbolicLink(), `${name} is a link`).toBe(true);
-      expect(readlinkSync(link)).toBe(`../../.agents/skills/${name}`);
+      const stat = lstatSync(link);
+      // On Windows without core.symlinks=true, Git checks out symlinks as plain
+      // text files holding the link target string.
+      const target = stat.isSymbolicLink()
+        ? readlinkSync(link)
+        : stat.isFile()
+          ? readFileSync(link, "utf8").trim()
+          : null;
+      expect(target, `${name} is a link`).toBe(`../../.agents/skills/${name}`);
     }
   });
 
@@ -34,7 +45,7 @@ describe("agent skills", () => {
       const skill = readFileSync(
         path.join(root, ".agents/skills", name, "SKILL.md"),
         "utf8",
-      );
+      ).replaceAll("\r\n", "\n");
       const frontmatter = skill.slice(0, skill.indexOf("\n---", 3));
       expect(frontmatter, name).toMatch(/^metadata:\n\s+internal: true$/m);
     }

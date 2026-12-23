@@ -26,9 +26,73 @@
  * worker count), or runs directly on a system without `flock`.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+let cachedPosixShell: string | undefined;
+
+/**
+ * Finds `sh` in PATH, or on Windows locates Git for Windows's `usr/bin/sh.exe`
+ * next to `git.exe` so `bun run gate` and `gate.test.ts` work outside Git Bash.
+ */
+export function resolvePosixShell(): string {
+  if (cachedPosixShell) return cachedPosixShell;
+  if (spawnSync("sh", ["-c", ":"]).status === 0) {
+    cachedPosixShell = "sh";
+    return cachedPosixShell;
+  }
+  if (process.platform === "win32") {
+    const whereGit = spawnSync("where.exe", ["git"], { encoding: "utf8" });
+    const gitLines = (whereGit.stdout ?? "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const candidates: Array<string> = [];
+    for (const gitExe of gitLines) {
+      const gitRoot = path.resolve(path.dirname(gitExe), "..");
+      candidates.push(
+        path.join(gitRoot, "usr", "bin", "sh.exe"),
+        path.join(gitRoot, "bin", "sh.exe"),
+      );
+    }
+    candidates.push(
+      "C:\\Program Files\\Git\\usr\\bin\\sh.exe",
+      "C:\\Program Files\\Git\\bin\\sh.exe",
+    );
+    for (const candidate of candidates) {
+      if (
+        existsSync(candidate) &&
+        spawnSync(candidate, ["-c", ":"]).status === 0
+      ) {
+        cachedPosixShell = candidate;
+        return cachedPosixShell;
+      }
+    }
+  }
+  return "sh";
+}
+
+export function envWithPosixShell(
+  baseEnv: NodeJS.ProcessEnv,
+  shBinary = resolvePosixShell(),
+): NodeJS.ProcessEnv {
+  if (shBinary === "sh") return baseEnv;
+  const shDir = path.dirname(shBinary);
+  const pathKey =
+    Object.keys(baseEnv).find((key) => key.toLowerCase() === "path") ?? "PATH";
+  const current = baseEnv[pathKey] ?? "";
+  return {
+    ...baseEnv,
+    [pathKey]: current ? `${shDir}${path.delimiter}${current}` : shDir,
+  };
+}
 
 export type GateName =
   | "check"
@@ -297,9 +361,16 @@ function recordsDir(ctx: Context) {
   return path.join(path.resolve(ctx.cwd, common), "verified");
 }
 
+/** Windows NTFS forbids `:` in filenames (`test:node` -> `test--node`). */
+export function recordFileName(gate: GateName) {
+  return process.platform === "win32" ? gate.replaceAll(":", "--") : gate;
+}
+
 function readRecords(dir: string, gate: GateName) {
   try {
-    return parseRecords(readFileSync(path.join(dir, gate), "utf8"));
+    return parseRecords(
+      readFileSync(path.join(dir, recordFileName(gate)), "utf8"),
+    );
   } catch {
     return [];
   }
@@ -307,7 +378,7 @@ function readRecords(dir: string, gate: GateName) {
 
 function writeRecord(dir: string, gate: GateName, tree: string) {
   mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, gate);
+  const file = path.join(dir, recordFileName(gate));
   // Read again right before writing: another worktree may have recorded a
   // tree while this one ran. The rename keeps a reader from seeing half a file.
   const lines = withRecord(readRecords(dir, gate), tree);
@@ -433,14 +504,16 @@ export function runGate(options: RunOptions): number {
     }
     command = `${spec.command} ${narrowed.base}`;
   }
-  const timeout = heavyTimeout(spec, options.env.HEAVY_TIMEOUT);
+  const shBinary = resolvePosixShell();
+  const baseExecEnv = envWithPosixShell(options.env, shBinary);
+  const timeout = heavyTimeout(spec, baseExecEnv.HEAVY_TIMEOUT);
   const env = timeout
-    ? { ...options.env, HEAVY_TIMEOUT: timeout }
-    : options.env;
+    ? { ...baseExecEnv, HEAVY_TIMEOUT: timeout }
+    : baseExecEnv;
   const exec = (line: string) => {
     const [file, args] = options.heavy
-      ? [options.heavy, ["sh", "-c", line]]
-      : ["sh", ["-c", line]];
+      ? [options.heavy, [shBinary, "-c", line]]
+      : [shBinary, ["-c", line]];
     const result = spawnSync(file, args, {
       cwd: options.cwd,
       env,
@@ -492,7 +565,11 @@ function main() {
     console.error(parsed.error);
     process.exit(2);
   }
-  const hasFlock = spawnSync("sh", ["-c", "command -v flock"]).status === 0;
+  const shBinary = resolvePosixShell();
+  const hasFlock =
+    spawnSync(shBinary, ["-c", "command -v flock"], {
+      env: envWithPosixShell(process.env, shBinary),
+    }).status === 0;
   process.exit(
     runGate({
       gate: parsed.gate,

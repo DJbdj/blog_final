@@ -156,10 +156,9 @@ describe("the migrations a release looks at", () => {
 describe("the repository's own migrations", () => {
   it("include ones that delete rows, which only a new migration is held to", () => {
     const migrations = fileURLToPath(new URL("../migrations", import.meta.url));
-    const deleting = [
-      "0023_drop_password_credentials.sql",
-      "0029_unique_name_keys.sql",
-    ];
+    // 0023_drop_password_credentials.sql is customized in this fork to preserve
+    // password credentials, so only 0029 deletes rows.
+    const deleting = ["0029_unique_name_keys.sql"];
     for (const name of deleting) {
       const verdict = inspectDeletion(
         readFileSync(path.join(migrations, name), "utf8"),

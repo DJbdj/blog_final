@@ -1,6 +1,4 @@
 import {
-  createContext,
-  use,
   useCallback,
   useEffect,
   useMemo,
@@ -10,29 +8,15 @@ import {
 import { flushSync } from "react-dom";
 import { DEFAULT_THEME_ID, isThemeId, type ThemeId } from "../theme-ids";
 import { selectTheme } from "../themes";
+import {
+  useVisitorTheme,
+  VISITOR_THEME_STORAGE_KEY,
+  VisitorThemeContext,
+  type VisitorThemeChoice,
+  type VisitorThemeContextValue,
+} from "./visitor-theme-context";
 
-export const VISITOR_THEME_STORAGE_KEY = "visitor-preset-theme";
-export type VisitorThemeChoice = ThemeId | "default";
-
-interface VisitorThemeContextValue {
-  /** Explicit visitor override, or null when following the site default. */
-  visitorThemeId: ThemeId | null;
-  /** Resolved Theme id currently active on public pages. */
-  effectiveThemeId: string;
-  /** Whether an Admin preview overrides visitor selection. */
-  isPreviewing: boolean;
-  setVisitorTheme: (choice: VisitorThemeChoice) => void;
-}
-
-const FALLBACK_CONTEXT: VisitorThemeContextValue = {
-  visitorThemeId: null,
-  effectiveThemeId: DEFAULT_THEME_ID,
-  isPreviewing: false,
-  setVisitorTheme: () => {},
-};
-
-const VisitorThemeContext =
-  createContext<VisitorThemeContextValue>(FALLBACK_CONTEXT);
+export { useVisitorTheme, VISITOR_THEME_STORAGE_KEY, type VisitorThemeChoice };
 
 function readStoredVisitorTheme(): ThemeId | null {
   if (typeof window === "undefined") return null;
@@ -191,8 +175,4 @@ export function VisitorThemeProvider({
       {children}
     </VisitorThemeContext>
   );
-}
-
-export function useVisitorTheme(): VisitorThemeContextValue {
-  return use(VisitorThemeContext);
 }

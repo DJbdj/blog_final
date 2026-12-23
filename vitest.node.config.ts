@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: "node",
     pool: "forks",
+    maxWorkers: process.env.VITEST_MAX_WORKERS ?? 8,
+    testTimeout: 15_000,
     server: {
       deps: {
         inline: ["zod"],

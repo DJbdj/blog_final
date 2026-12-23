@@ -28,6 +28,7 @@ import magicStylesheet from "./shells/magic/magic.css?url";
 import { zluShell } from "./shells/zlu/zlu-shell";
 import zluStylesheet from "./shells/zlu/zlu.css?url";
 import { BUILT_IN_THEME_IDS, type ThemeId } from "./theme-ids";
+import { BUILT_IN_THEME_NAMES } from "./theme-names";
 import { DEFAULT_THEME_RECIPE, type ThemeRecipe } from "./theme-recipe";
 import type { ThemeOptionValues, ThemeShell } from "./theme-shell";
 
@@ -75,7 +76,7 @@ export interface Theme {
 
 const classicTheme: Theme = {
   id: "classic",
-  name: m.theme_classic_name,
+  name: BUILT_IN_THEME_NAMES.classic,
   shell: classicShell,
   stylesheet: classicStylesheet,
   recipe: DEFAULT_THEME_RECIPE,
@@ -90,7 +91,7 @@ const FRAME_LABELS = {
 
 const namecardTheme: Theme = {
   id: "namecard",
-  name: m.theme_namecard_name,
+  name: BUILT_IN_THEME_NAMES.namecard,
   shell: namecardShell,
   stylesheet: namecardStylesheet,
   recipe: {
@@ -120,7 +121,7 @@ const CARD_PLACEMENT_LABELS = {
 
 const immersiveTheme: Theme = {
   id: "immersive",
-  name: m.theme_immersive_name,
+  name: BUILT_IN_THEME_NAMES.immersive,
   shell: immersiveShell,
   stylesheet: immersiveStylesheet,
   recipe: {
@@ -160,7 +161,7 @@ const TOC_PLACE_LABELS = {
 
 const sidebarTheme: Theme = {
   id: "sidebar",
-  name: m.theme_sidebar_name,
+  name: BUILT_IN_THEME_NAMES.sidebar,
   shell: sidebarShell,
   stylesheet: sidebarStylesheet,
   recipe: {
@@ -200,7 +201,7 @@ const sidebarTheme: Theme = {
 
 const zluTheme: Theme = {
   id: "zlu",
-  name: m.theme_zlu_name,
+  name: BUILT_IN_THEME_NAMES.zlu,
   shell: zluShell,
   stylesheet: zluStylesheet,
   recipe: {
@@ -217,7 +218,7 @@ const zluTheme: Theme = {
 
 const kluTheme: Theme = {
   id: "klu",
-  name: m.theme_klu_name,
+  name: BUILT_IN_THEME_NAMES.klu,
   shell: kluShell,
   stylesheet: kluStylesheet,
   recipe: {
@@ -234,7 +235,7 @@ const kluTheme: Theme = {
 
 const magicTheme: Theme = {
   id: "magic",
-  name: m.theme_magic_name,
+  name: BUILT_IN_THEME_NAMES.magic,
   shell: magicShell,
   stylesheet: magicStylesheet,
   recipe: {

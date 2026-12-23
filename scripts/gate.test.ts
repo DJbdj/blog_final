@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   baseCommit,
   decide,
+  envWithPosixShell,
   FULL_RUN_PATHS,
   fullRunPath,
   type GateName,
@@ -22,7 +23,9 @@ import {
   hiddenPaths,
   parseArgs,
   parseRecords,
+  recordFileName,
   RECORDS_KEPT,
+  resolvePosixShell,
   runGate,
   satisfiers,
   skipMessage,
@@ -329,19 +332,23 @@ describe("baseCommit", () => {
 describe("runGate in a real repository", () => {
   let repo: string;
   let mark: string;
+  const shBinary = resolvePosixShell();
   const env = () => {
     const clean = Object.fromEntries(
       Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
     );
-    return {
-      ...clean,
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      GIT_CONFIG_NOSYSTEM: "1",
-      MARK: mark,
-    };
+    return envWithPosixShell(
+      {
+        ...clean,
+        GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null",
+        GIT_CONFIG_NOSYSTEM: "1",
+        MARK: mark,
+      },
+      shBinary,
+    );
   };
   const sh = (command: string) => {
-    const result = spawnSync("sh", ["-c", command], {
+    const result = spawnSync(shBinary, ["-c", command], {
       cwd: repo,
       env: env(),
       encoding: "utf8",
@@ -389,16 +396,18 @@ describe("runGate in a real repository", () => {
     return { code, out: lines.join("\n") };
   };
   const ran = () =>
-    existsSync(mark) ? readFileSync(mark, "utf8").trim().split("\n") : [];
+    existsSync(mark)
+      ? readFileSync(mark, "utf8").replaceAll("\r\n", "\n").trim().split("\n")
+      : [];
   const recorded = (gate: GateName) => {
-    const file = path.join(repo, ".git", "verified", gate);
+    const file = path.join(repo, ".git", "verified", recordFileName(gate));
     return existsSync(file) ? parseRecords(readFileSync(file, "utf8")) : [];
   };
 
   beforeEach(() => {
     const root = mkdtempSync(path.join(tmpdir(), "gate-test-"));
     repo = path.join(root, "repo");
-    mark = path.join(root, "mark");
+    mark = path.join(root, "mark").replaceAll("\\", "/");
     mkdirSync(repo);
     sh("git init -q");
     writeFileSync(path.join(repo, "tracked.txt"), "one\n");

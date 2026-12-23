@@ -1,10 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { unzipSync } from "fflate";
@@ -14,6 +8,7 @@ import {
   agentSkillDigest,
   agentSkillRevision,
   packAgentSkill,
+  readNormalizedSkillFile,
 } from "./vite-agent-skill-zip.ts";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
@@ -79,7 +74,9 @@ describe("packAgentSkill", () => {
       const packed = entries[`flare-stack-blog/${file}`];
       expect(packed, file).toBeDefined();
       expect(
-        Buffer.from(packed!).equals(readFileSync(path.join(dir, file))),
+        Buffer.from(packed!).equals(
+          readNormalizedSkillFile(path.join(dir, file)),
+        ),
       ).toBe(true);
     }
     expect(

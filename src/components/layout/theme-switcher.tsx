@@ -1,11 +1,11 @@
 import { ChevronDown, Palette } from "lucide-react";
 import DropdownMenu from "@/components/ui/dropdown-menu";
-import { isThemeId } from "@/features/theme/theme-ids";
-import { selectTheme, THEMES } from "@/features/theme/themes";
 import {
   useVisitorTheme,
   type VisitorThemeChoice,
-} from "@/features/theme/components/visitor-theme-provider";
+} from "@/features/theme/components/visitor-theme-context";
+import { BUILT_IN_THEME_IDS, isThemeId } from "@/features/theme/theme-ids";
+import { BUILT_IN_THEME_NAMES } from "@/features/theme/theme-names";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -19,16 +19,18 @@ export function ThemeSwitcher({
   const { visitorThemeId, effectiveThemeId, setVisitorTheme } =
     useVisitorTheme();
   const currentValue: VisitorThemeChoice = visitorThemeId ?? "default";
-  const currentTheme = selectTheme(effectiveThemeId);
+  const currentThemeLabel = isThemeId(effectiveThemeId)
+    ? BUILT_IN_THEME_NAMES[effectiveThemeId]()
+    : effectiveThemeId;
 
   const options = [
     {
       value: "default",
       label: m.visitor_theme_site_default(),
     },
-    ...THEMES.map((theme) => ({
-      value: theme.id,
-      label: theme.name(),
+    ...BUILT_IN_THEME_IDS.map((id) => ({
+      value: id,
+      label: BUILT_IN_THEME_NAMES[id](),
     })),
   ];
 
@@ -54,7 +56,7 @@ export function ThemeSwitcher({
           />
           {showLabel ? (
             <span className="ml-1.5 text-xs font-medium truncate max-w-24">
-              {currentTheme.name()}
+              {currentThemeLabel}
             </span>
           ) : null}
           <ChevronDown
