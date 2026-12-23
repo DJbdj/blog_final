@@ -11,6 +11,7 @@ import { NavGroupMenu } from "@/components/layout/nav-group-menu";
 import { isNavGroup } from "@/components/layout/nav-options";
 import { PublicNavLink } from "@/components/layout/public-nav-link";
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useMenuPanel } from "@/components/layout/use-menu-panel";
 import { resolveBrandMarkImage } from "@/features/config/utils/brand-mark";
 import {
@@ -144,6 +145,7 @@ export function Navbar({ user, navOptions, isLoading, logout }: NavbarProps) {
             <span>{m.nav_search()}</span>
           </Link>
           <div className="public-desktop-tools">
+            <ThemeSwitcher className="public-tool-button" />
             <ColourSchemeToggle className="public-tool-button" />
             <LanguageSwitcher className="public-tool-button" />
             <IconButton

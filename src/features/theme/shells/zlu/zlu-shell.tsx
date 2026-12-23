@@ -10,6 +10,7 @@ import { m } from "@/paraglide/messages";
 import { ZluBackgroundLayer } from "./zlu-background";
 import { ZluBanner, ZluHeadline } from "./zlu-banner";
 import { ZluRail } from "./zlu-rail";
+import { ZluNoticeCard, ZluPopularPostsCard } from "./zlu-sidebar-widgets";
 import { ZluTopBar } from "./zlu-top-bar";
 
 const CARD_DELAY_MS = 120;
@@ -18,11 +19,13 @@ const CARD_STEP_MS = 45;
 function ZluRightSidebar({
   cards,
   showToc,
+  showWidgets,
 }: {
   cards: Array<SidebarCard>;
   showToc: boolean;
+  showWidgets: boolean;
 }) {
-  if (cards.length === 0 && !showToc) return null;
+  if (cards.length === 0 && !showToc && !showWidgets) return null;
 
   return (
     <div className="zlu-right-column">
@@ -31,6 +34,12 @@ function ZluRightSidebar({
           <p className="zlu-toc-title">{m.post_toc()}</p>
           <TocSlot className="zlu-toc-slot" />
         </div>
+      ) : null}
+      {showWidgets ? (
+        <>
+          <ZluNoticeCard />
+          <ZluPopularPostsCard />
+        </>
       ) : null}
       {cards.length > 0 ? (
         <aside className="zlu-right-cards" data-shell-region="sidebar">
@@ -76,7 +85,7 @@ function ZluShell({
   const isPostPage = pageOnScreen === "post";
   const isFocused = pageOnScreen === "focused";
   const hasBanner = isHomePage || pageOnScreen === "inner";
-  const hasRightColumn = sidebarCards.length > 0 || isPostPage;
+  const hasRightColumn = !isFocused && (sidebarCards.length > 0 || isPostPage);
 
   const bannerRef = useRef<HTMLDivElement>(null);
   const firstScreenHeight = useCallback(() => {
@@ -120,7 +129,11 @@ function ZluShell({
             </div>
           </div>
 
-          <ZluRightSidebar cards={sidebarCards} showToc={isPostPage} />
+          <ZluRightSidebar
+            cards={sidebarCards}
+            showToc={isPostPage}
+            showWidgets={!isFocused}
+          />
 
           <div className="zlu-floating">{floatingActions}</div>
         </div>

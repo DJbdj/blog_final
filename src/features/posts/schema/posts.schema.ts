@@ -445,6 +445,15 @@ export const AdjacentPostsSchema = z.object({
   older: AdjacentPublicPostSchema.nullable(),
 });
 
+export const ArchivePostItemSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  slug: z.string(),
+  publishedAt: coercedDate,
+  tags: z.array(TagSelectSchema.pick({ id: true, name: true })),
+});
+export type ArchivePostItem = z.infer<typeof ArchivePostItemSchema>;
+
 export type GetPostsCursorInput = z.infer<typeof GetPostsCursorInputSchema>;
 export type FindPostBySlugInput = z.infer<typeof FindPostBySlugInputSchema>;
 

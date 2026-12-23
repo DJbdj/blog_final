@@ -109,3 +109,11 @@ export function postRevisionMarkdownQuery(postId: number, revisionId: number) {
 export function popularPostsQuery(limit?: number) {
   return orpc.posts.popular.queryOptions({ input: { limit } });
 }
+
+export function pinnedPostsQuery() {
+  return orpc.posts.pinned.queryOptions();
+}
+
+export function archivePostsQuery() {
+  return orpc.posts.archive.queryOptions();
+}

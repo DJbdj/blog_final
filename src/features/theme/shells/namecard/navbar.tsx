@@ -14,6 +14,7 @@ import { MobileMenu } from "@/components/layout/mobile-menu";
 import { NavGroupMenu } from "@/components/layout/nav-group-menu";
 import { isNavGroup } from "@/components/layout/nav-options";
 import { PublicNavLink } from "@/components/layout/public-nav-link";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useMenuPanel } from "@/components/layout/use-menu-panel";
 import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -109,6 +110,7 @@ export function Navbar({ user, navOptions, isLoading, logout }: NavbarProps) {
             <Search size={18} strokeWidth={1.75} />
           </Link>
           <div className="namecard-desktop-tools">
+            <ThemeSwitcher className="namecard-tool namecard-tool-wide" />
             <ColourSchemeToggle className="namecard-tool" />
             <LanguageSwitcher className="namecard-tool namecard-tool-wide" />
             <IconButton

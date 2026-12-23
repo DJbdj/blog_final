@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cld">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多宽度对照 · cld 主题设计稿</title>
+<meta name="description" content="cld 主题在 1024、820、390 宽度下的页面与紧凑菜单。">
+<link rel="stylesheet" href="cld.css">
+<script src="cld.js" defer></script>
+<style>
+  /* 对照页自用，不属于主题 */
+  .board { position: relative; z-index: 1; padding: 3rem 2.5rem 6rem; }
+  .board h1 { font: 500 2.5rem/1.1 var(--f-serif); letter-spacing: -0.02em; }
+  .board > p { margin-top: 0.5rem; color: var(--cld-ink-2); max-width: 46em; }
+  .strip { margin-top: 3rem; }
+  .strip h2 { font: 500 0.75rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cld-ink-2); border-bottom: 1px solid var(--cld-rule-strong); padding-bottom: 0.625rem; margin-bottom: 1.5rem; }
+  .row-frames { display: flex; gap: 2rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+  .dev { flex: none; }
+  .dev small { display: block; font: 400 0.6875rem var(--f-mono); color: var(--cld-ink-3); margin-bottom: 0.5rem; }
+  .dev .screen { border: 1px solid var(--cld-rule-strong); box-shadow: var(--cld-shadow-hard); overflow: hidden; background: var(--cld-ground); }
+  .dev iframe { display: block; border: 0; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<main class="board" id="main">
+  <span class="kicker">cld · widths</span>
+  <h1 style="margin-top:.75rem">多宽度对照</h1>
+  <p>每个框都是真实页面按原尺寸渲染再缩放。1024–1279 收起左边栏，序号与时间回到行内；1024 以下一律单列，卡片落在内容之后，导航换成紧凑菜单。</p>
+
+  <section class="strip">
+    <h2>390 · 手机</h2>
+    <div class="row-frames">
+      <div class="dev"><small>首页</small><div class="screen" style="width:312px;height:675px"><iframe src="home.html?embed" title="首页 390" width="390" height="844" style="transform:scale(.8)"></iframe></div></div>
+      <div class="dev"><small>紧凑菜单展开</small><div class="screen" style="width:312px;height:675px"><iframe src="home.html?embed&amp;menu=open" title="紧凑菜单 390" width="390" height="844" style="transform:scale(.8)"></iframe></div></div>
+      <div class="dev"><small>文章页</small><div class="screen" style="width:312px;height:675px"><iframe src="post.html?embed" title="文章页 390" width="390" height="844" style="transform:scale(.8)"></iframe></div></div>
+      <div class="dev"><small>动态 · 暗色</small><div class="screen" style="width:312px;height:675px"><iframe src="moments.html?embed&amp;scheme=dark" title="动态暗色 390" width="390" height="844" style="transform:scale(.8)"></iframe></div></div>
+      <div class="dev"><small>归档</small><div class="screen" style="width:312px;height:675px"><iframe src="posts.html?embed" title="归档 390" width="390" height="844" style="transform:scale(.8)"></iframe></div></div>
+    </div>
+  </section>
+
+  <section class="strip">
+    <h2>820 · 平板竖屏</h2>
+    <div class="row-frames">
+      <div class="dev"><small>首页 · 卡片在内容之后，取宽卡形</small><div class="screen" style="width:492px;height:708px"><iframe src="home.html?embed" title="首页 820" width="820" height="1180" style="transform:scale(.6)"></iframe></div></div>
+      <div class="dev"><small>文章页 · 目录由浮动按钮打开</small><div class="screen" style="width:492px;height:708px"><iframe src="post.html?embed" title="文章页 820" width="820" height="1180" style="transform:scale(.6)"></iframe></div></div>
+    </div>
+  </section>
+
+  <section class="strip">
+    <h2>1024 · 小屏笔记本</h2>
+    <div class="row-frames">
+      <div class="dev"><small>首页 · 左边栏收起，卡片列保留</small><div class="screen" style="width:614px;height:461px"><iframe src="home.html?embed" title="首页 1024" width="1024" height="768" style="transform:scale(.6)"></iframe></div></div>
+      <div class="dev"><small>动态 · 时间回到行首</small><div class="screen" style="width:614px;height:461px"><iframe src="moments.html?embed" title="动态 1024" width="1024" height="768" style="transform:scale(.6)"></iframe></div></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -35,7 +35,10 @@ import {
   replacePublicTags,
 } from "@/features/posts/data/public-assignments.data";
 import { mapSnapshotToPublicPost } from "@/features/posts/public-snapshot";
-import type { PostItem } from "@/features/posts/schema/posts.schema";
+import type {
+  ArchivePostItem,
+  PostItem,
+} from "@/features/posts/schema/posts.schema";
 import { HOME_POSTS_PER_PAGE } from "@/features/posts/posts.constants";
 import { isPostBodyEmpty } from "@/features/posts/utils/is-post-body-empty";
 import type { PostStatus, PublicPostSnapshot } from "@/lib/db/schema";
@@ -1032,4 +1035,50 @@ export async function findAdjacentPublicPosts(db: DB, slug: string) {
     newer: newer?.slug ? { slug: newer.slug, title: newer.title } : null,
     older: older?.slug ? { slug: older.slug, title: older.title } : null,
   };
+}
+
+/**
+ * Returns every published post ordered from newest to oldest using its Public
+ * Content Snapshot and Public Assignments, so unpublished draft edits never
+ * appear in the homepage activity tree.
+ */
+export async function getArchivePosts(db: DB): Promise<Array<ArchivePostItem>> {
+  const rows = await db
+    .select({
+      id: PostsTable.id,
+      publicSnapshotJson: PostsTable.publicSnapshotJson,
+    })
+    .from(PostsTable)
+    .where(
+      and(
+        eq(PostsTable.status, "published"),
+        isNotNull(PostsTable.publicSnapshotJson),
+      ),
+    )
+    .orderBy(desc(snapshotPublishedAt), desc(PostsTable.id));
+
+  if (rows.length === 0) return [];
+
+  const assignments = await findPublicAssignments(
+    db,
+    rows.map((row) => row.id),
+  );
+
+  return rows.flatMap((row) => {
+    const snapshot = row.publicSnapshotJson;
+    if (!snapshot) return [];
+    const tags = (assignments.get(row.id)?.tags ?? []).map(({ id, name }) => ({
+      id,
+      name,
+    }));
+    return [
+      {
+        id: row.id,
+        title: snapshot.title,
+        slug: snapshot.slug,
+        publishedAt: new Date(snapshot.publishedAt),
+        tags,
+      },
+    ];
+  });
 }

@@ -17,6 +17,7 @@ import type {
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { isNavGroup } from "./nav-options";
 import { PublicNavLink } from "./public-nav-link";
+import { ThemeSwitcher } from "./theme-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
 import { getLocale, setLocale } from "@/paraglide/runtime";
@@ -211,6 +212,7 @@ export function MobileMenu({
       </div>
       {mobile && (
         <div className="public-menu-preferences">
+          <ThemeSwitcher className="public-menu-colour-scheme" showLabel />
           <ColourSchemeToggle
             className="public-menu-colour-scheme"
             label={schemeLabel}

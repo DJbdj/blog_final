@@ -1,9 +1,8 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { DEFAULT_THEME_ID } from "../theme-ids";
 import { DEFAULT_THEME_RECIPE, type ThemeRecipe } from "../theme-recipe";
 
 const ThemeRecipeContext = createContext<ThemeRecipe>(DEFAULT_THEME_RECIPE);
-const ThemeIdContext = createContext<string>(DEFAULT_THEME_ID);
+const ThemeIdContext = createContext<string | null>(null);
 
 /**
  * The host provides the current Theme's recipe around the public pages. The
@@ -12,11 +11,11 @@ const ThemeIdContext = createContext<string>(DEFAULT_THEME_ID);
  */
 export function ThemeRecipeProvider({
   recipe,
-  themeId = DEFAULT_THEME_ID,
+  themeId = null,
   children,
 }: {
   recipe: ThemeRecipe;
-  themeId?: string;
+  themeId?: string | null;
   children: ReactNode;
 }) {
   return (
@@ -33,7 +32,7 @@ export function useThemeRecipe(): ThemeRecipe {
   return useContext(ThemeRecipeContext);
 }
 
-/** The active Theme id on public pages. */
-export function useThemeId(): string {
+/** The active Theme id inside `PublicShell`, or `null` outside a shell. */
+export function useThemeId(): string | null {
   return useContext(ThemeIdContext);
 }

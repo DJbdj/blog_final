@@ -21,7 +21,9 @@ import { momentsExistQuery } from "@/features/moments/queries";
 import { tagsQueryOptions } from "@/features/tags/queries";
 import { PublicShell } from "@/features/theme/components/public-shell";
 import { ThemePreviewBar } from "@/features/theme/components/theme-preview-bar";
+import { useVisitorTheme } from "@/features/theme/components/visitor-theme-provider";
 import { activeTheme } from "@/features/theme/theme-preview";
+import { resolveThemeOptions, selectTheme } from "@/features/theme/themes";
 import { useThemePreviewMessages } from "@/features/theme/utils/theme-preview-live";
 import {
   carryThemePreview,
@@ -87,7 +89,16 @@ export const Route = createFileRoute("/_public")({
 function PublicLayout() {
   const navigate = useNavigate();
   const { siteConfig, themePreview } = useRouteContext({ from: "__root__" });
-  const { theme, options } = activeTheme(siteConfig, themePreview);
+  const { visitorThemeId } = useVisitorTheme();
+  const baseActive = activeTheme(siteConfig, themePreview);
+  const theme =
+    !themePreview && visitorThemeId
+      ? selectTheme(visitorThemeId)
+      : baseActive.theme;
+  const options =
+    !themePreview && visitorThemeId
+      ? resolveThemeOptions(theme, siteConfig.theme.options[theme.id])
+      : baseActive.options;
   // An embedding Admin page moves the banner focus and the hue in place.
   useThemePreviewMessages(Boolean(themePreview));
   const hasPreviewParams = useLocation({

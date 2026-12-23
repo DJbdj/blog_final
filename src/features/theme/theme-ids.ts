@@ -6,6 +6,8 @@
  */
 export const BUILT_IN_THEME_IDS = [
   "zlu",
+  "klu",
+  "magic",
   "classic",
   "namecard",
   "immersive",

@@ -1,3 +1,5 @@
+import type { JSONContent } from "@tiptap/react";
+import { extractImageKey } from "@/features/media/utils/media.utils";
 import type { Tag } from "@/lib/db/schema";
 import type {
   PublicPostCover,
@@ -16,6 +18,38 @@ export function toPublicCover(
     width: cover.width,
     height: cover.height,
   };
+}
+
+/**
+ * Extracts the first inline image from `contentJson` as a public cover fallback
+ * when no explicit cover image was uploaded for the post.
+ */
+export function extractFirstContentCover(
+  doc: JSONContent | null | undefined,
+): PostItem["cover"] {
+  if (!doc) return null;
+  let found: PostItem["cover"] = null;
+
+  function walk(node: JSONContent) {
+    if (found) return;
+    if (node.type === "image" && typeof node.attrs?.src === "string") {
+      const url = node.attrs.src.trim();
+      if (url) {
+        found = {
+          key: extractImageKey(url) ?? url,
+          url,
+          width: typeof node.attrs.width === "number" ? node.attrs.width : null,
+          height:
+            typeof node.attrs.height === "number" ? node.attrs.height : null,
+        };
+        return;
+      }
+    }
+    node.content?.forEach(walk);
+  }
+
+  walk(doc);
+  return found;
 }
 
 export function toIsoOrNull(
@@ -62,6 +96,8 @@ export function mapSnapshotToPublicPost(
     readTimeInMinutes: estimateReadTimeMinutes(snapshot.contentJson),
     tags,
     category,
-    cover: toPublicCover(snapshot.cover),
+    cover:
+      toPublicCover(snapshot.cover) ??
+      extractFirstContentCover(snapshot.contentJson),
   };
 }

@@ -125,21 +125,31 @@ export function CodeBlockFrame({
 
   return (
     <div className="relative group max-w-full my-6 not-prose">
-      <div className="expressive-code relative rounded-xl border border-(--theme-rule,var(--fuwari-input-border)) bg-(--theme-code-bg) overflow-hidden transition-colors shadow-sm">
-        {/* Language Badge */}
-        <div
-          className={cn(
-            "absolute z-10 right-2 top-2 px-2 py-0.5",
-            "font-mono text-xs font-bold uppercase pointer-events-none transition-opacity duration-300",
-            "text-(--theme-accent) bg-(--theme-accent)/10 rounded-lg",
-            "group-hover:opacity-0",
-          )}
-        >
-          {displayLanguage}
-        </div>
+      <div className="expressive-code mac-code-frame relative rounded-xl border border-(--theme-rule,var(--fuwari-input-border)) bg-(--theme-code-bg) overflow-hidden transition-colors shadow-sm">
+        <div className="mac-code-titlebar">
+          <div className="mac-code-dots" aria-hidden="true">
+            <span className="mac-code-dot mac-code-dot-red" />
+            <span className="mac-code-dot mac-code-dot-yellow" />
+            <span className="mac-code-dot mac-code-dot-green" />
+          </div>
 
-        <div className="absolute z-20 right-2 top-2">
-          <CodeCopyButton code={code} />
+          <div className="mac-code-actions">
+            {/* Language Badge */}
+            <div
+              className={cn(
+                "px-2 py-0.5",
+                "font-mono text-xs font-bold uppercase pointer-events-none transition-opacity duration-300",
+                "text-(--theme-accent) bg-(--theme-accent)/10 rounded-lg",
+                "group-hover:opacity-0",
+              )}
+            >
+              {displayLanguage}
+            </div>
+
+            <div className="mac-code-copy">
+              <CodeCopyButton code={code} />
+            </div>
+          </div>
         </div>
 
         {children}

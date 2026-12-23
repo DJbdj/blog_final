@@ -1,9 +1,13 @@
 import { EmptyState } from "@/components/ui/empty-state";
-import type { PostItem } from "@/features/posts/schema/posts.schema";
+import type {
+  ArchivePostItem,
+  PostItem,
+} from "@/features/posts/schema/posts.schema";
 import {
   useThemeId,
   useThemeRecipe,
 } from "@/features/theme/components/theme-recipe";
+import { ZluActivityTree } from "@/features/theme/shells/zlu/zlu-activity-tree";
 import { ZluFeaturedSection } from "@/features/theme/shells/zlu/zlu-featured-section";
 import { m } from "@/paraglide/messages";
 import { HomePagination } from "./home-pagination";
@@ -14,6 +18,8 @@ export const POPULAR_POSTS_LIMIT = 3;
 interface HomePageProps {
   posts: Array<PostItem>;
   popularPosts?: Array<PostItem>;
+  pinnedPosts?: Array<PostItem>;
+  archivePosts?: Array<ArchivePostItem>;
   page: number;
   totalPages: number;
 }
@@ -21,15 +27,29 @@ interface HomePageProps {
 export function HomePage({
   posts,
   popularPosts,
+  pinnedPosts,
+  archivePosts,
   page,
   totalPages,
 }: HomePageProps) {
   const popularSlugs = new Set((popularPosts ?? []).map((post) => post.slug));
   const themeId = useThemeId();
-  const featuredPosts =
-    themeId === "zlu" && page === 1
-      ? posts.filter((post) => Boolean(post.pinnedAt))
-      : [];
+  const resolvedPinned =
+    pinnedPosts ?? posts.filter((post) => Boolean(post.pinnedAt));
+
+  // ZLu homepage restores the classic ZLu structure:
+  // Horizontal Featured Posts strip + Article Activity Tree (all articles live on /posts).
+  if (themeId === "zlu") {
+    return (
+      <div className="flex flex-col gap-6">
+        <ZluFeaturedSection posts={resolvedPinned} showEmpty />
+        <ZluActivityTree posts={archivePosts ?? []} />
+      </div>
+    );
+  }
+
+  const magicFeatured = themeId === "magic" && page === 1 ? resolvedPinned : [];
+
   // Cards stand apart from md up and join into one surface on phones; rows
   // sit on the page with a rule between them at every width; tiles are a
   // grid, two abreast where the list itself is wide enough (styles.css).
@@ -53,8 +73,8 @@ export function HomePage({
         tiles ? "@container flex flex-col gap-6" : "flex flex-col gap-4"
       }
     >
-      {featuredPosts.length > 0 ? (
-        <ZluFeaturedSection posts={featuredPosts} />
+      {magicFeatured.length > 0 ? (
+        <ZluFeaturedSection posts={magicFeatured} />
       ) : null}
       <div
         className={

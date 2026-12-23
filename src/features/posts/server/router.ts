@@ -1,6 +1,7 @@
 import { lazy } from "@orpc/server";
 import { z } from "zod";
 import {
+  ArchivePostItemSchema,
   HomePostsInputSchema,
   HomePostsResponseSchema,
   AdjacentPostsSchema,
@@ -115,6 +116,18 @@ const popular = publicProcedure
     postPopularityService.getPopular(context, input.limit),
   );
 
+const archive = publicProcedure
+  .route({
+    method: "GET",
+    path: "/posts/archive/tree",
+    summary: "List all published posts for the archive activity tree",
+    description:
+      "Returns every published post ordered from newest to oldest with its public tags, for building the homepage article activity tree.",
+    tags: ["Posts"],
+  })
+  .output(z.array(ArchivePostItemSchema))
+  .handler(({ context }) => PostService.getArchivePosts(context));
+
 export default {
   list,
   home,
@@ -122,6 +135,7 @@ export default {
   adjacent,
   pinned,
   popular,
+  archive,
   // Loaded on the first request under the prefix; public calls never load it.
   admin: lazy(() => import("./admin-router"), { prefix: "/admin/posts" }),
 };

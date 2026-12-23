@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cld">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文章归档 · cld 主题设计稿</title>
+<meta name="description" content="Flare Stack Blog 主题 cld 的文章归档页设计模型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap">
+<link rel="stylesheet" href="cld.css">
+<script src="cld.js" defer></script>
+</head>
+<body>
+<!--
+  cld · 文章归档 /posts（pageKind = inner）
+  内页无首屏（FirstScreenProvider 高度 0），页面标题条由 themed-page-heading 绘制。
+  卡片列：个人资料 → 分类 → 标签（内页由 host 给出个人资料卡）。
+  Recipe：archive=index —— 年份标题 + 规整索引行（日期 / 标题 / 分类）。
+-->
+<a class="skip" href="#main">跳到正文</a>
+<div class="cld-rules" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
+
+<header class="bar" data-theme-shell="cld">
+  <div class="bar__in">
+    <a class="brand" href="home.html" aria-label="霜降手记，回到首页">
+      <span class="brand__mark"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 13 6 4.5l3 4.6 2-2.6 4 6.5z"/></svg></span>
+      <span class="brand__name">霜降手记</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="home.html"><i>01</i>首页</a>
+      <a href="posts.html" aria-current="page"><i>02</i>文章</a>
+      <a href="moments.html"><i>03</i>动态</a>
+      <a href="friends.html"><i>04</i>友链</a>
+      <div class="nav-group">
+        <button type="button" aria-haspopup="menu" aria-expanded="false"><i>05</i>更多<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="group-menu float" role="menu">
+          <a class="group-item" role="menuitem" href="#"><b>a</b><span>关于本站</span><small></small></a>
+          <a class="group-item" role="menuitem" href="https://github.com" target="_blank" rel="noopener"><b>b</b><span>GitHub</span><small>github.com ↗</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="tools">
+      <button class="search-trigger" type="button" onclick="location.href='search.html'"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>搜索文章…</span><kbd>/</kbd></button>
+      <a class="icon-btn search-compact" href="search.html" aria-label="搜索"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.5 3.5"/></svg></a>
+      <button class="icon-btn" type="button" data-act="scheme" aria-label="切换明暗配色"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 9.5A5.75 5.75 0 0 1 6.5 2.5a5.75 5.75 0 1 0 7 7Z"/></svg></button>
+      <button class="icon-btn hide-compact" type="button" aria-label="切换语言"><span class="lang">中</span></button>
+      <a class="account" href="focused.html">登录</a>
+      <button class="icon-btn menu-btn" type="button" data-act="menu" aria-expanded="false" aria-controls="cm" aria-label="打开菜单"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h8"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<nav class="compact-menu" id="cm" aria-label="菜单" data-compact="true">
+  <ol>
+    <li><a href="home.html">首页</a></li>
+    <li><a href="posts.html" aria-current="page">文章</a></li>
+    <li><a href="moments.html">动态</a></li>
+    <li><a href="friends.html">友链</a></li>
+    <li class="cm-group"><span>更多</span><ul><li><a href="#">关于本站<small></small></a></li><li><a href="https://github.com" target="_blank" rel="noopener">GitHub<small>github.com ↗</small></a></li></ul></li>
+  </ol>
+  <div class="cm-foot">
+    <div class="row-line"><span>账户</span><a class="btn btn--line" href="focused.html">登录</a></div>
+    <div class="row-line"><span>配色</span><div class="seg"><button type="button" aria-pressed="false">亮</button><button type="button" aria-pressed="true">跟随系统</button><button type="button" aria-pressed="false">暗</button></div></div>
+  </div>
+</nav>
+
+<div class="frame" data-shell-region="body">
+  <header class="page-head">
+    <div class="page-head__no">INDEX<br>/posts</div>
+    <div>
+      <h1>文章</h1>
+      <p>按年份排的全部文章。可以用分类或标签筛一遍。</p>
+    </div>
+    <div class="page-head__side"><b>128</b>篇 · 2019—2026</div>
+  </header>
+
+  <aside class="margin" aria-hidden="true"></aside>
+
+  <main class="main" id="main" data-shell-region="main">
+    <div class="filter" role="group" aria-label="筛选">
+      <div class="filter__row"><span>分类</span>
+        <div class="chips">
+          <a class="chip chip--plain is-on" href="#" aria-current="true">全部<small>128</small></a>
+          <a class="chip chip--plain" href="#">工程<small>58</small></a>
+          <a class="chip chip--plain" href="#">山<small>27</small></a>
+          <a class="chip chip--plain" href="#">设计<small>19</small></a>
+          <a class="chip chip--plain" href="#">随笔<small>16</small></a>
+          <a class="chip chip--plain" href="#">读书<small>8</small></a>
+        </div>
+      </div>
+      <div class="filter__row"><span>标签</span>
+        <div class="chips">
+          <a class="chip" href="#">cloudflare<small>21</small></a>
+          <a class="chip" href="#">react<small>17</small></a>
+          <a class="chip" href="#">徒步<small>14</small></a>
+          <a class="chip" href="#">摄影<small>11</small></a>
+          <a class="chip" href="#">d1<small>9</small></a>
+          <a class="chip" href="#">tanstack<small>8</small></a>
+          <a class="arrow-link" href="#">全部 40 个 →</a>
+        </div>
+      </div>
+    </div>
+
+    <section class="year" aria-labelledby="y2026">
+      <div class="year__head"><h2 id="y2026">2026</h2><span>18 篇</span></div>
+      <ol class="index">
+        <li><a href="post.html"><time datetime="2026-12-11">12-11</time><span class="t">把博客搬上 Cloudflare Workers：一次冷启动的账本</span><span class="c">工程</span></a></li>
+        <li><a href="post.html"><time datetime="2026-11-28">11-28</time><span class="t">在 D1 里做全文检索：FTS5 的中文分词坑</span><span class="c">工程</span></a></li>
+        <li><a href="post.html"><time datetime="2026-11-09">11-09</time><span class="t">雪线以上：贡嘎西坡三日记</span><span class="c">山</span></a></li>
+        <li><a href="post.html"><time datetime="2026-10-30">10-30</time><span class="t">TanStack Router 的加载器，为什么要先想缓存</span><span class="c">工程</span></a></li>
+        <li><a href="post.html"><time datetime="2026-10-14">10-14</time><span class="t">一支 0.3 mm 针管笔的半年</span><span class="c">随笔</span></a></li>
+        <li><a href="post.html"><time datetime="2026-09-21">09-21</time><span class="t">只调一个色相，用 oklch 做出整套配色</span><span class="c">设计</span></a></li>
+        <li><a href="post.html"><time datetime="2026-08-02">08-02</time><span class="t">四姑娘山大峰：一次给新手的路线笔记</span><span class="c">山</span></a></li>
+      </ol>
+    </section>
+
+    <section class="year" aria-labelledby="y2025">
+      <div class="year__head"><h2 id="y2025">2025</h2><span>31 篇</span></div>
+      <ol class="index">
+        <li><a href="post.html"><time datetime="2025-12-20">12-20</time><span class="t">年终：这一年读完的 14 本书</span><span class="c">读书</span></a></li>
+        <li><a href="post.html"><time datetime="2025-11-03">11-03</time><span class="t">用 Drizzle 写迁移，三个容易漏掉的细节</span><span class="c">工程</span></a></li>
+        <li><a href="post.html"><time datetime="2025-09-17">09-17</time><span class="t">字体回退链：中文网页的最后一道防线</span><span class="c">设计</span></a></li>
+        <li><a href="post.html"><time datetime="2025-07-08">07-08</time><span class="t">雨崩徒步：五天四夜，和一场没停过的雨</span><span class="c">山</span></a></li>
+      </ol>
+    </section>
+
+    <div class="more"><button class="btn btn--line" type="button">加载更早的年份 <span class="mono" aria-hidden="true">↓</span></button></div>
+  </main>
+
+  <aside class="aside" data-shell-region="sidebar" aria-label="侧栏">
+    <div class="cards">
+      <section class="card">
+        <div class="card__head"><h2 class="card__title">作者</h2></div>
+        <div class="profile">
+          <div class="profile__top">
+            <img class="avatar" src="assets/avatar.jpg" alt="林霁的头像" width="56" height="56">
+            <div><div class="profile__name">林霁</div><div class="byline__role">前端 / 登山 / 针管笔</div></div>
+          </div>
+          <p class="profile__bio">在杭州写前端，周末去爬山。这里记录踩过的坑和走过的路。</p>
+          <div class="profile__stats"><div><b>128</b>文章</div><div><b>5</b>分类</div><div><b>40</b>标签</div></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card__head"><h2 class="card__title">分类</h2></div>
+        <ul class="cat-list">
+          <li><a href="#">工程<b>58</b></a></li>
+          <li><a href="#">山<b>27</b></a></li>
+          <li><a href="#">设计<b>19</b></a></li>
+          <li><a href="#">随笔<b>16</b></a></li>
+          <li><a href="#">读书<b>8</b></a></li>
+        </ul>
+      </section>
+      <section class="card">
+        <div class="card__head"><h2 class="card__title">标签</h2></div>
+        <div class="chips">
+          <a class="chip" href="#">cloudflare<small>21</small></a>
+          <a class="chip" href="#">react<small>17</small></a>
+          <a class="chip" href="#">徒步<small>14</small></a>
+          <a class="chip" href="#">摄影<small>11</small></a>
+        </div>
+        <div class="card-more"><a class="arrow-link" href="#">更多 36 个 →</a></div>
+      </section>
+    </div>
+  </aside>
+</div>
+
+<footer class="footer" data-shell-region="footer">
+  <div class="footer__in">
+    <div class="footer__who"><strong>林霁</strong><p>写代码，也写山。慢一点，准一点。</p></div>
+    <div class="footer__end"><nav aria-label="订阅"><a href="#">RSS</a><a href="#">Sitemap</a></nav><div>© 2026 林霁</div></div>
+  </div>
+</footer>
+
+<div class="fab"><button type="button" data-act="top" aria-label="回到顶部"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button></div>
+</body>
+</html>

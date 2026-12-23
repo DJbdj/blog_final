@@ -17,6 +17,7 @@ import {
 } from "@/components/layout/nav-options";
 import { PublicNavLink } from "@/components/layout/public-nav-link";
 import { SocialLinks } from "@/components/layout/social-links";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useMenuPanel } from "@/components/layout/use-menu-panel";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DisclosureChevron, DisclosurePanel } from "@/components/ui/disclosure";
@@ -356,6 +357,7 @@ export function Rail({
         <SocialLinks className="sidebar-socials" />
         <div className="sidebar-tools">
           <Account {...props} />
+          <ThemeSwitcher className="sidebar-tool sidebar-tool-language" />
           <ColourSchemeToggle className="sidebar-tool sidebar-tool-scheme" />
           <LanguageSwitcher className="sidebar-tool sidebar-tool-language" />
         </div>

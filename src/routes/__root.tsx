@@ -12,6 +12,7 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { ColourSchemeProvider } from "@/components/common/colour-scheme-provider";
 import { getFuwariThemeStyle } from "@/components/layout/document-style";
 import { siteConfigQuery } from "@/features/config/queries";
+import { VisitorThemeProvider } from "@/features/theme/components/visitor-theme-provider";
 import {
   previewSiteConfig,
   resolveThemePreview,
@@ -157,7 +158,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <ColourSchemeProvider>{children}</ColourSchemeProvider>
+        <VisitorThemeProvider
+          siteThemeId={siteConfig?.theme.id}
+          previewThemeId={themePreview?.id}
+          isPublicRoute={themeId !== undefined}
+        >
+          <ColourSchemeProvider>{children}</ColourSchemeProvider>
+        </VisitorThemeProvider>
         <ClientOnly>
           <Suspense fallback={null}>
             <AppDevtools />

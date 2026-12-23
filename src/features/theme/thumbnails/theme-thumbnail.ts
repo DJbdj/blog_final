@@ -3,6 +3,8 @@ import type { ThemeId } from "../theme-ids";
 import type { Theme } from "../themes";
 import { ClassicThumbnail } from "./classic-thumbnail";
 import { ImmersiveThumbnail } from "./immersive-thumbnail";
+import { KluThumbnail } from "./klu-thumbnail";
+import { MagicThumbnail } from "./magic-thumbnail";
 import { NamecardThumbnail } from "./namecard-thumbnail";
 import { SidebarThumbnail } from "./sidebar-thumbnail";
 import { ZluThumbnail } from "./zlu-thumbnail";
@@ -14,6 +16,8 @@ import { ZluThumbnail } from "./zlu-thumbnail";
  */
 const BUILT_IN_THUMBNAILS = {
   zlu: ZluThumbnail,
+  klu: KluThumbnail,
+  magic: MagicThumbnail,
   classic: ClassicThumbnail,
   namecard: NamecardThumbnail,
   immersive: ImmersiveThumbnail,

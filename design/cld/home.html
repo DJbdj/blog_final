@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cld">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · cld 主题设计稿</title>
+<meta name="description" content="Flare Stack Blog 主题 cld 的首页设计模型。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap">
+<link rel="stylesheet" href="cld.css">
+<script src="cld.js" defer></script>
+</head>
+<body>
+<!--
+  cld · 首页（pageKind = home）
+  外壳：顶栏 + 三列栅格（左边栏 9rem / 内容 / 卡片列 17.5rem）
+  首屏：刊头（identityInFirstScreen: home，故首页不出个人资料卡；taglineOn: home）
+  Recipe：postCard=row · meta=inline · noCoverStrip=remove · headingAccent=off
+-->
+<a class="skip" href="#main">跳到正文</a>
+<div class="cld-rules" aria-hidden="true"><div><i></i><i></i><i></i></div></div>
+
+<header class="bar" data-theme-shell="cld">
+  <div class="bar__in">
+    <a class="brand" href="home.html" aria-label="霜降手记，回到首页">
+      <span class="brand__mark"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 13 6 4.5l3 4.6 2-2.6 4 6.5z"/></svg></span>
+      <span class="brand__name">霜降手记</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="home.html" aria-current="page"><i>01</i>首页</a>
+      <a href="posts.html"><i>02</i>文章</a>
+      <a href="moments.html"><i>03</i>动态</a>
+      <a href="friends.html"><i>04</i>友链</a>
+      <div class="nav-group">
+        <button type="button" aria-haspopup="menu" aria-expanded="false"><i>05</i>更多<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="group-menu float" role="menu">
+          <a class="group-item" role="menuitem" href="#"><b>a</b><span>关于本站</span><small></small></a>
+          <a class="group-item" role="menuitem" href="#"><b>b</b><span>装备清单</span><small></small></a>
+          <a class="group-item" role="menuitem" href="https://github.com" target="_blank" rel="noopener"><b>c</b><span>GitHub</span><small>github.com ↗</small></a>
+          <a class="group-item" role="menuitem" href="https://www.travellings.cn" target="_blank" rel="noopener"><b>d</b><span>开往</span><small>travellings.cn ↗</small></a>
+        </div>
+      </div>
+    </nav>
+    <div class="tools">
+      <button class="search-trigger" type="button" onclick="location.href='search.html'">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+        <span>搜索文章…</span><kbd>/</kbd>
+      </button>
+      <a class="icon-btn search-compact" href="search.html" aria-label="搜索"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.5 3.5"/></svg></a>
+      <button class="icon-btn" type="button" data-act="scheme" aria-label="切换明暗配色"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 9.5A5.75 5.75 0 0 1 6.5 2.5a5.75 5.75 0 1 0 7 7Z"/></svg></button>
+      <button class="icon-btn hide-compact" type="button" aria-label="切换语言"><span class="lang">中</span></button>
+      <a class="account" href="focused.html">登录</a>
+      <button class="icon-btn menu-btn" type="button" data-act="menu" aria-expanded="false" aria-controls="cm" aria-label="打开菜单"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h8"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<nav class="compact-menu" id="cm" aria-label="菜单" data-compact="true">
+  <ol>
+    <li><a href="home.html" aria-current="page">首页</a></li>
+    <li><a href="posts.html">文章</a></li>
+    <li><a href="moments.html">动态</a></li>
+    <li><a href="friends.html">友链</a></li>
+    <li class="cm-group"><span>更多</span>
+      <ul>
+        <li><a href="#">关于本站<small></small></a></li>
+        <li><a href="#">装备清单<small></small></a></li>
+        <li><a href="https://github.com" target="_blank" rel="noopener">GitHub<small>github.com ↗</small></a></li>
+        <li><a href="https://www.travellings.cn" target="_blank" rel="noopener">开往<small>travellings.cn ↗</small></a></li>
+      </ul>
+    </li>
+  </ol>
+  <div class="cm-foot">
+    <div class="row-line"><span>账户</span><a class="btn btn--line" href="focused.html">登录</a></div>
+    <div class="row-line"><span>配色</span><div class="seg"><button type="button" aria-pressed="false">亮</button><button type="button" aria-pressed="true">跟随系统</button><button type="button" aria-pressed="false">暗</button></div></div>
+    <div class="row-line"><span>语言</span><div class="seg"><button type="button" aria-pressed="true">中</button><button type="button" aria-pressed="false">繁</button><button type="button" aria-pressed="false">EN</button><button type="button" aria-pressed="false">日</button></div></div>
+  </div>
+</nav>
+
+<div class="frame" data-shell-region="body">
+
+  <!-- 首屏：刊头。高度在首帧即固定（30rem），横幅图按 Site Config 焦点裁切 -->
+  <section class="masthead" aria-label="站点介绍">
+    <div class="masthead__index" aria-hidden="true">
+      <div><strong>VOL.26</strong>INDEX / 首页</div>
+      <div>2026.12.15<br>周二 · 初雪</div>
+    </div>
+    <div class="masthead__text">
+      <div class="byline">
+        <img class="avatar" src="assets/avatar.jpg" alt="林霁的头像" width="48" height="48">
+        <div>
+          <div class="byline__name">林霁</div>
+          <div class="byline__role">前端 / 登山 / 针管笔</div>
+        </div>
+      </div>
+      <h1>霜降手记</h1>
+      <p class="tagline">写代码，也写山。慢一点，准一点。</p>
+      <div class="socials">
+        <a href="https://github.com" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7 0-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg>GitHub</a>
+        <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 2.5a10.5 10.5 0 0 1 10.5 10.5M3 7a6 6 0 0 1 6 6"/><circle cx="3.75" cy="12.25" r="1" fill="currentColor"/></svg>RSS</a>
+        <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5"/><path d="m2 4 6 4.5L14 4"/></svg>写信</a>
+      </div>
+    </div>
+    <figure class="plate" style="--focus: 62% 72%">
+      <div class="plate__img"><img src="assets/banner.jpg" alt="逆光下的雪山山脊" width="1800" height="1188"></div><i aria-hidden="true"></i>
+    </figure>
+  </section>
+
+  <aside class="margin" aria-hidden="true"></aside>
+
+  <main class="main" id="main" data-shell-region="main">
+    <h2 class="label"><span><b>§</b> 最新文章</span><span class="end">共 128 篇</span></h2>
+
+    <div class="list">
+      <article class="row">
+        <div>
+          <div class="row__flags"><span class="flag flag--accent">置顶</span></div>
+          <h3><a href="post.html">把博客搬上 Cloudflare Workers：一次冷启动的账本</a></h3>
+          <p class="row__sum">从 Vercel 迁过来的第三十天。D1、R2、KV 各花了多少，冷启动到底慢在哪一步，以及我为什么最后把缓存拆成了两层。</p>
+          <div class="meta"><time datetime="2026-12-11">2026-12-11</time><a href="posts.html">工程</a><span>12 分钟</span><span>1.2k 阅读</span></div>
+        </div>
+        <a class="row__cover" href="post.html" tabindex="-1" aria-hidden="true"><img src="assets/banner.jpg" alt="" style="object-position: 70% 75%"></a>
+      </article>
+
+      <article class="row row--nocover">
+        <div>
+          <div class="row__flags"><span class="flag flag--ink">热门</span></div>
+          <h3><a href="post.html">在 D1 里做全文检索：FTS5 的中文分词坑</a></h3>
+          <p class="row__sum">trigram 分词器能用，但索引体积翻了四倍。这篇记下我试过的三种做法和最终的取舍，附一份可以直接跑的迁移脚本。</p>
+          <div class="meta"><time datetime="2026-11-28">2026-11-28</time><a href="posts.html">工程</a><span>9 分钟</span><span>3.4k 阅读</span></div>
+        </div>
+      </article>
+
+      <article class="row">
+        <div>
+          <h3><a href="post.html">雪线以上：贡嘎西坡三日记</a></h3>
+          <p class="row__sum">第二天凌晨四点出发，风比预报大一级。这一次没有登顶，带回来的是七百张照片和一双磨坏的冰爪。</p>
+          <div class="meta"><time datetime="2026-11-09">2026-11-09</time><a href="posts.html">山</a><span>15 分钟</span><span>860 阅读</span></div>
+        </div>
+        <a class="row__cover" href="post.html" tabindex="-1" aria-hidden="true"><img src="assets/banner.jpg" alt="" style="object-position: 20% 85%"></a>
+      </article>
+
+      <article class="row row--nocover">
+        <div>
+          <h3><a href="post.html">TanStack Router 的加载器，为什么要先想缓存</a></h3>
+          <p class="row__sum">loader 写起来像 getServerSideProps，跑起来却完全不是一回事。先把 staleTime 和缓存标签想清楚，再写第一行查询。</p>
+          <div class="meta"><time datetime="2026-10-30">2026-10-30</time><a href="posts.html">工程</a><span>7 分钟</span><span>920 阅读</span></div>
+        </div>
+      </article>
+
+      <article class="row">
+        <div>
+          <h3><a href="post.html">一支 0.3 mm 针管笔的半年</a></h3>
+          <p class="row__sum">每天睡前画一张，画到第一百八十天的时候，我终于不再画歪地平线。</p>
+          <div class="meta"><time datetime="2026-10-14">2026-10-14</time><a href="posts.html">随笔</a><span>4 分钟</span><span>510 阅读</span></div>
+        </div>
+        <a class="row__cover" href="post.html" tabindex="-1" aria-hidden="true"><img src="assets/avatar.jpg" alt="" style="object-position: 50% 30%"></a>
+      </article>
+
+      <article class="row">
+        <div>
+          <h3><a href="post.html">只调一个色相，用 oklch 做出整套配色</a></h3>
+          <p class="row__sum">明度和彩度固定，色相交给站长。这套办法让一个主题在任何主色下都过得了 4.5:1 的对比度。</p>
+          <div class="meta"><time datetime="2026-09-21">2026-09-21</time><a href="posts.html">设计</a><span>10 分钟</span><span>1.8k 阅读</span></div>
+        </div>
+        <a class="row__cover" href="post.html" tabindex="-1" aria-hidden="true"><img src="assets/rain.jpg" alt=""></a>
+      </article>
+    </div>
+
+    <div class="more"><button class="btn btn--line" type="button">加载更早的文章 <span class="mono" aria-hidden="true">↓</span></button></div>
+  </main>
+
+  <!-- 卡片列：host 给的顺序（最新动态 → 分类 → 标签），每张卡一个 card 容器 -->
+  <aside class="aside" data-shell-region="sidebar" aria-label="侧栏">
+    <div class="cards">
+      <section class="card">
+        <div class="card__head"><h2 class="card__title">最新动态</h2><a class="arrow-link" href="moments.html">全部 →</a></div>
+        <ul class="moments-mini">
+          <li><a href="moments.html"><time>今天 09:12</time><p>初雪。楼下的银杏一夜掉光了，地上铺了一层黄色的雪。</p></a></li>
+          <li><a href="moments.html"><time>12-12 22:40</time><p>FTS5 的 trigram 索引终于压到了 40 MB 以内，明天写进博客。</p></a></li>
+          <li><a href="moments.html"><time>12-09 18:05</time><p>新买的冰爪到了，比旧的轻 120 克。</p></a></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2 class="card__title">分类</h2><span class="mono" style="font-size:.6875rem;color:var(--cld-ink-3)">5</span></div>
+        <ul class="cat-list">
+          <li><a href="posts.html">工程<b>58</b></a></li>
+          <li><a href="posts.html">山<b>27</b></a></li>
+          <li><a href="posts.html">设计<b>19</b></a></li>
+          <li><a href="posts.html">随笔<b>16</b></a></li>
+          <li><a href="posts.html">读书<b>8</b></a></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2 class="card__title">标签</h2><span class="mono" style="font-size:.6875rem;color:var(--cld-ink-3)">40</span></div>
+        <div class="chips">
+          <a class="chip" href="posts.html">cloudflare<small>21</small></a>
+          <a class="chip" href="posts.html">d1<small>9</small></a>
+          <a class="chip" href="posts.html">react<small>17</small></a>
+          <a class="chip" href="posts.html">徒步<small>14</small></a>
+          <a class="chip" href="posts.html">摄影<small>11</small></a>
+          <a class="chip" href="posts.html">tanstack<small>8</small></a>
+          <a class="chip" href="posts.html">oklch<small>3</small></a>
+          <a class="chip" href="posts.html">手绘<small>6</small></a>
+        </div>
+        <div class="card-more"><a class="arrow-link" href="posts.html">更多 32 个 →</a></div>
+      </section>
+    </div>
+  </aside>
+</div>
+
+<footer class="footer" data-shell-region="footer">
+  <div class="footer__in">
+    <div class="footer__who"><strong>林霁</strong><p>写代码，也写山。慢一点，准一点。</p></div>
+    <div class="footer__end">
+      <nav aria-label="订阅"><a href="#">RSS</a><a href="#">Sitemap</a></nav>
+      <div>© 2026 林霁</div>
+    </div>
+  </div>
+</footer>
+
+<div class="fab">
+  <button type="button" data-act="top" aria-label="回到顶部"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
+</div>
+</body>
+</html>

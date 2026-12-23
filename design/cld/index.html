@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="cld">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cld 主题 · 设计规范</title>
+<meta name="description" content="Flare Stack Blog 新主题 cld 的设计规范与页面模型索引。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap">
+<link rel="stylesheet" href="cld.css">
+<script src="cld.js" defer></script>
+<style>
+  /* 规范页自用的排版，不属于主题 */
+  .spec { max-width: 72rem; margin: 0 auto; padding: 0 2.5rem 6rem; position: relative; z-index: 1; }
+  .spec-cover { padding: 5rem 0 3.5rem; border-bottom: 1px solid var(--cld-rule-strong); display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 3rem; align-items: end; }
+  .spec-cover h1 { font: 500 clamp(5rem, 12vw, 9rem)/0.9 var(--f-mono); letter-spacing: -0.06em; }
+  .spec-cover h1::after { content: ""; display: inline-block; width: 0.42em; height: 0.78em; margin-left: 0.06em; background: var(--cld-accent); vertical-align: -0.02em; }
+  .spec-cover .lead { margin-top: 1.75rem; font: 400 1.25rem/1.75 var(--f-serif); color: var(--cld-ink-2); max-width: 32em; }
+  .spec-cover dl { margin: 0; font: 400 0.8125rem/1.9 var(--f-mono); color: var(--cld-ink-2); border-top: 1px solid var(--cld-rule-strong); }
+  .spec-cover dl div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--cld-rule); padding: 0.375rem 0; }
+  .spec-cover dt { color: var(--cld-ink-3); }
+  .spec-cover dd { margin: 0; color: var(--cld-ink); }
+  .sec { padding: 4rem 0 0; display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 3rem; }
+  .sec > header { position: sticky; top: calc(var(--bar-h) + 2rem); align-self: start; }
+  .sec > header b { display: block; font: 500 0.75rem var(--f-mono); color: var(--cld-accent); letter-spacing: 0.08em; }
+  .sec > header h2 { margin-top: 0.5rem; font-size: 1.5rem; }
+  .sec > header p { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--cld-ink-3); line-height: 1.7; }
+  .sec > div { min-width: 0; border-top: 1px solid var(--cld-rule-strong); padding-top: 1.5rem; }
+  .sec > div > h3 { font: 500 0.75rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--cld-ink-2); margin: 2rem 0 1rem; }
+  .sec > div > h3:first-child { margin-top: 0; }
+  .txt { color: var(--cld-ink-2); max-width: 42em; }
+  .txt + .txt { margin-top: 0.75rem; }
+  .txt strong { color: var(--cld-ink); font-weight: 500; }
+  .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--cld-rule); }
+  .principles li { padding: 1.25rem 1.5rem 1.5rem 0; border-bottom: 1px solid var(--cld-rule); }
+  .principles li:nth-child(even) { padding-left: 1.5rem; border-left: 1px solid var(--cld-rule); }
+  .principles b { font: 500 0.75rem var(--f-mono); color: var(--cld-ink-3); }
+  .principles h4 { font-size: 1.125rem; margin: 0.25rem 0 0.375rem; }
+  .principles p { font-size: 0.9375rem; color: var(--cld-ink-2); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.75rem; }
+  .sw { border: 1px solid var(--cld-rule-mid); }
+  .sw i { display: block; height: 4.5rem; border-bottom: 1px solid var(--cld-rule); }
+  .sw div { padding: 0.5rem 0.625rem; font: 400 0.6875rem/1.6 var(--f-mono); color: var(--cld-ink-3); }
+  .sw div b { display: block; font-weight: 500; color: var(--cld-ink); font-size: 0.75rem; }
+  .scheme-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .scheme-pair > div { padding: 1.25rem; border: 1px solid var(--cld-rule-mid); }
+  .hues { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; }
+  .hues div { border: 1px solid var(--cld-rule-mid); padding: 0.75rem; }
+  .hues .demo { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+  .hues .demo i { width: 0.55em; height: 1em; background: var(--cld-accent); display: inline-block; }
+  .hues .bar-demo { margin-top: 0.625rem; height: 3px; background: var(--cld-accent); }
+  .hues small { display: block; margin-top: 0.5rem; font: 400 0.6875rem var(--f-mono); color: var(--cld-ink-3); }
+  .type-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; padding: 1.125rem 0; border-bottom: 1px solid var(--cld-rule); align-items: baseline; }
+  .type-row > span { font: 400 0.6875rem/1.6 var(--f-mono); color: var(--cld-ink-3); }
+  .type-row > span b { display: block; color: var(--cld-ink); font-weight: 500; font-size: 0.75rem; }
+  .layout-diagrams { display: grid; grid-template-columns: 1.6fr 1fr 0.55fr; gap: 1.25rem; align-items: start; }
+  .ld { border: 1px solid var(--cld-rule-strong); background: var(--cld-raised); font: 400 0.625rem/1.3 var(--f-mono); color: var(--cld-ink-2); }
+  .ld .t { height: 1.5rem; border-bottom: 1px solid var(--cld-rule-strong); display: flex; align-items: center; padding: 0 0.5rem; gap: 0.5rem; }
+  .ld .t i { width: 0.625rem; height: 0.625rem; background: var(--cld-ink); display: inline-block; }
+  .ld .t u { text-decoration: none; border-bottom: 2px solid var(--cld-accent); }
+  .ld .g { display: grid; gap: 0.5rem; padding: 0.5rem; }
+  .ld .b { border: 1px dashed var(--cld-rule-mid); padding: 0.375rem; min-height: 2rem; }
+  .ld .b.acc { border-style: solid; border-color: var(--cld-accent-line); background: var(--cld-accent-soft); }
+  .ld .b.ink { border-style: solid; border-color: var(--cld-rule-strong); }
+  .ld-cap { margin-top: 0.5rem; font: 400 0.6875rem var(--f-mono); color: var(--cld-ink-3); }
+  .table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .table th { text-align: left; font: 500 0.6875rem var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cld-ink-3); border-bottom: 1px solid var(--cld-rule-strong); padding: 0.5rem 1rem 0.5rem 0; }
+  .table td { border-bottom: 1px solid var(--cld-rule); padding: 0.75rem 1rem 0.75rem 0; vertical-align: top; color: var(--cld-ink-2); }
+  .table td:first-child, .table td code { font: 400 0.8125rem var(--f-mono); color: var(--cld-ink); }
+  .table td em { font-style: normal; color: var(--cld-accent); font-family: var(--f-mono); font-size: 0.8125rem; }
+  .comp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .comp { border: 1px solid var(--cld-rule); padding: 1.25rem; min-width: 0; }
+  .comp > small { display: block; margin-bottom: 1rem; font: 400 0.6875rem var(--f-mono); color: var(--cld-ink-3); letter-spacing: 0.04em; }
+  .comp--wide { grid-column: 1 / -1; }
+  .comp .list .row::before { display: none; }
+  .demo-bar { position: relative; height: var(--bar-h); border-bottom: 1px solid var(--cld-rule-strong); display: flex; align-items: stretch; }
+  .demo-bar .nav { height: 100%; }
+  .pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .pages a { display: block; padding: 1.25rem 1.25rem 1.5rem 0; border-bottom: 1px solid var(--cld-rule); transition: background 0.15s; }
+  .pages a:not(:nth-child(3n+1)) { padding-left: 1.25rem; border-left: 1px solid var(--cld-rule); }
+  .pages a:hover { background: var(--cld-hover); }
+  .pages b { font: 500 0.6875rem var(--f-mono); color: var(--cld-ink-3); }
+  .pages h4 { font-size: 1.25rem; margin-top: 0.25rem; }
+  .pages p { margin-top: 0.25rem; font-size: 0.8125rem; color: var(--cld-ink-2); }
+  .pages a:hover h4 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--cld-accent); }
+  .dialog-demo { padding: 1.5rem; max-width: 24rem; background: var(--cld-raised); border: 1px solid var(--cld-rule-strong); box-shadow: var(--cld-shadow-dialog); }
+  .dialog-demo h4 { font-size: 1.125rem; }
+  .dialog-demo p { margin-top: 0.5rem; font-size: 0.875rem; color: var(--cld-ink-2); }
+  .dialog-demo .acts { margin-top: 1.25rem; display: flex; justify-content: flex-end; gap: 0.5rem; }
+  .toast-demo { display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; background: var(--cld-ink); color: var(--cld-ground); font-size: 0.875rem; box-shadow: var(--cld-shadow-hard); }
+  .toast-demo b { font: 500 0.75rem var(--f-mono); color: var(--cld-accent); filter: brightness(1.4); }
+  .wide-card { container: card / inline-size; }
+  @media (max-width: 1023px) {
+    .spec { padding: 0 1.25rem 4rem; }
+    .spec-cover, .sec { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .sec > header { position: static; }
+    .principles, .comp-grid, .scheme-pair, .pages, .layout-diagrams { grid-template-columns: minmax(0, 1fr); }
+    .principles li:nth-child(even), .pages a:not(:nth-child(3n+1)) { padding-left: 0; border-left: 0; }
+    .hues { grid-template-columns: repeat(2, 1fr); }
+    .table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="bar">
+  <div class="bar__in" style="grid-template-columns:auto minmax(0,1fr) auto">
+    <a class="brand" href="index.html"><span class="brand__mark" style="font:600 .8125rem var(--f-mono)">c</span><span class="brand__name" style="font-family:var(--f-mono)">cld</span></a>
+    <nav class="nav" aria-label="规范目录">
+      <a href="#s1"><i>01</i>理念</a><a href="#s2"><i>02</i>色彩</a><a href="#s3"><i>03</i>字体</a><a href="#s4"><i>04</i>外壳</a><a href="#s5"><i>05</i>组件</a><a href="#s6"><i>06</i>Recipe</a><a href="#s7"><i>07</i>选项</a><a href="#s8"><i>08</i>落地</a>
+    </nav>
+    <div class="tools"><button class="icon-btn" type="button" data-act="scheme" aria-label="切换明暗配色"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 9.5A5.75 5.75 0 0 1 6.5 2.5a5.75 5.75 0 1 0 7 7Z"/></svg></button></div>
+  </div>
+</header>
+
+<main class="spec" id="main">
+
+  <section class="spec-cover">
+    <div>
+      <span class="kicker">Flare Stack Blog · Theme Proposal · 2026-12</span>
+      <h1 style="margin-top:1.25rem">cld</h1>
+      <p class="lead">一套像技术手册的博客主题：冷色纸面、墨色排字、一道随站点色相变化的信号色。结构靠细线和留白撑起来，不靠卡片和阴影。</p>
+    </div>
+    <dl>
+      <div><dt>主题 id</dt><dd>cld</dd></div>
+      <div><dt>外壳</dt><dd>顶栏 + 三列账本栅格</dd></div>
+      <div><dt>首屏</dt><dd>刊头（仅首页）</dd></div>
+      <div><dt>卡片位置</dt><dd>右列 / 文章页附录带</dd></div>
+      <div><dt>目录</dt><dd>TocSlot · 左边栏</dd></div>
+      <div><dt>页脚</dt><dd>signature</dd></div>
+      <div><dt>选项</dt><dd>grid · masthead</dd></div>
+      <div><dt>状态</dt><dd>设计稿 · 未实现</dd></div>
+    </dl>
+  </section>
+
+  <section class="sec" id="pages" style="padding-top:3rem">
+    <header><b>00</b><h2>页面模型</h2><p>每个页面都可以用左下角的设计稿控件切换明暗、色相与主题选项。</p></header>
+    <div style="padding-top:0">
+      <div class="pages">
+        <a href="home.html"><b>home</b><h4>首页</h4><p>刊头首屏 · 文章行 · 右列卡片</p></a>
+        <a href="post.html"><b>post</b><h4>文章页</h4><p>左栏目录 · 阅读列 · 附录带</p></a>
+        <a href="posts.html"><b>inner</b><h4>文章归档</h4><p>筛选 · 年份索引</p></a>
+        <a href="moments.html"><b>inner</b><h4>动态</h4><p>发布框 · 时间戳在左栏</p></a>
+        <a href="friends.html"><b>inner</b><h4>友链</h4><p>两列通讯录 · 申请入口</p></a>
+        <a href="search.html"><b>inner</b><h4>搜索</h4><p>命令行式输入 · 命中高亮</p></a>
+        <a href="focused.html"><b>focused</b><h4>聚焦页</h4><p>登录 · 404</p></a>
+        <a href="responsive.html"><b>widths</b><h4>多宽度对照</h4><p>1440 · 1024 · 820 · 390 · 紧凑菜单</p></a>
+        <a href="home.html?scheme=dark"><b>dark</b><h4>暗色首页</h4><p>同一结构，墨底亮字</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="s1">
+    <header><b>01</b><h2>理念</h2><p>名字取 cold 的辅音。冷静、克制、准确。</p></header>
+    <div>
+      <p class="txt">项目自己的样式指南把方向定成「程序员式极简」：内容优先、黑白为主、用透明度而不是颜色分层次。现有七个主题里，<strong>zlu、magic、klu 都是蓝色卡片加阴影</strong>，classic 是 Fuwari 式圆角卡片，immersive 和 namecard 偏视觉。cld 把样式指南推到底：没有卡片底，没有柔和阴影，只有纸、墨、细线和一种信号色。</p>
+      <p class="txt">参照物是排版严谨的技术手册和 man page：左边栏放编号与时间，正文是一条舒服的阅读列，右边是索引。</p>
+      <h3>四条原则</h3>
+      <ol class="principles">
+        <li><b>01</b><h4>线代替盒子</h4><p>区块之间用 1px 细线和留白分隔。内容直接落在纸面上，--theme-surface 等于 --theme-ground。</p></li>
+        <li><b>02</b><h4>一种彩色</h4><p>信号色只出现在当前项、链接下划线、焦点环和光标块上，其余全是墨色的不同透明度。</p></li>
+        <li><b>03</b><h4>三种字体各司其职</h4><p>衬线写标题，无衬线写正文，等宽写日期、编号、计数和标签。不混用。</p></li>
+        <li><b>04</b><h4>浮层像贴上去的纸片</h4><p>菜单、对话框、Toast 用实线边框加硬投影（3px 偏移、无模糊），不用毛玻璃。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="s2">
+    <header><b>02</b><h2>色彩</h2><p>oklch 定义。明度与彩度固定，色相交给 Site Config。</p></header>
+    <div>
+      <h3>亮色 · 纸面</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:oklch(0.972 0.004 230)"></i><div><b>ground</b>L .972 C .004</div></div>
+        <div class="sw"><i style="background:oklch(0.992 0.002 230)"></i><div><b>raised</b>浮层底</div></div>
+        <div class="sw"><i style="background:oklch(0.948 0.006 230)"></i><div><b>sunken</b>引用 / 图位</div></div>
+        <div class="sw"><i style="background:oklch(0.24 0.018 255)"></i><div><b>ink</b>正文 · 实心按钮</div></div>
+        <div class="sw"><i style="background:oklch(0.42 0.014 255)"></i><div><b>ink-2</b>次级文字 7.8:1</div></div>
+        <div class="sw"><i style="background:oklch(0.52 0.012 255)"></i><div><b>ink-3</b>元信息 5.1:1</div></div>
+        <div class="sw"><i style="background:oklch(0.24 0.018 255 / 0.13)"></i><div><b>rule</b>细线 13%</div></div>
+        <div class="sw"><i style="background:oklch(0.505 0.14 230)"></i><div><b>accent</b>L .505 C .14 h</div></div>
+      </div>
+      <h3>暗色 · 墨底</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:oklch(0.175 0.012 250)"></i><div><b>ground</b>L .175</div></div>
+        <div class="sw"><i style="background:oklch(0.215 0.014 250)"></i><div><b>raised</b>浮层底</div></div>
+        <div class="sw"><i style="background:oklch(0.155 0.01 250)"></i><div><b>sunken</b>引用 / 图位</div></div>
+        <div class="sw"><i style="background:oklch(0.92 0.008 230)"></i><div><b>ink</b>正文</div></div>
+        <div class="sw"><i style="background:oklch(0.78 0.01 235)"></i><div><b>ink-2</b>次级文字</div></div>
+        <div class="sw"><i style="background:oklch(0.66 0.012 240)"></i><div><b>ink-3</b>元信息</div></div>
+        <div class="sw"><i style="background:oklch(0.92 0.008 230 / 0.12)"></i><div><b>rule</b>细线 12%</div></div>
+        <div class="sw"><i style="background:oklch(0.77 0.12 230)"></i><div><b>accent</b>L .77 C .12 h</div></div>
+      </div>
+      <h3>信号色随色相</h3>
+      <p class="txt" style="margin-bottom:1rem">信号色只取 Site Config 的色相（项目里的 --fuwari-hue），明度与彩度由主题锁定。在 0–360 的任何色相下，信号色在纸面上的对比度都不低于 4.6:1（最低在 190 附近），暗色下不低于 8.6:1。默认色相 230：一点冷钢蓝，比 zlu / magic 的蓝更灰、更沉。</p>
+      <div class="hues">
+        <div style="--hue:230"><div class="demo"><i></i>230 冷钢</div><div class="bar-demo"></div><small>默认</small></div>
+        <div style="--hue:160"><div class="demo"><i></i>160 松针</div><div class="bar-demo"></div><small>山野</small></div>
+        <div style="--hue:60"><div class="demo"><i></i>60 琥珀</div><div class="bar-demo"></div><small>终端</small></div>
+        <div style="--hue:25"><div class="demo"><i></i>25 朱砂</div><div class="bar-demo"></div><small>印章</small></div>
+        <div style="--hue:200"><div class="demo"><i></i>200 冰川</div><div class="bar-demo"></div><small>冷调</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="s3">
+    <header><b>03</b><h2>字体</h2><p>沿用项目已打包的三套可变字体，不新增字体文件。</p></header>
+    <div>
+      <div class="type-row"><span><b>刊头标题</b>Serif 500 · 68/1.08 · -0.03em</span><span style="font:500 3.25rem/1.08 var(--f-serif);letter-spacing:-.03em">霜降手记</span></div>
+      <div class="type-row"><span><b>文章标题</b>Serif 500 · 46/1.22</span><span style="font:500 2.25rem/1.22 var(--f-serif);letter-spacing:-.025em">一次冷启动的账本</span></div>
+      <div class="type-row"><span><b>列表标题</b>Serif 500 · 22/1.4</span><span style="font:500 1.375rem/1.4 var(--f-serif)">在 D1 里做全文检索：FTS5 的中文分词坑</span></div>
+      <div class="type-row"><span><b>导语</b>Serif 400 · 18/1.85</span><span style="font:400 1.125rem/1.85 var(--f-serif);color:var(--cld-ink-2)">从 Vercel 迁过来的第三十天。这篇是账本，不是教程。</span></div>
+      <div class="type-row"><span><b>正文</b>Sans 400 · 17/1.95</span><span style="font-size:1.0625rem;line-height:1.95">迁移本身只用了一个周末。真正花时间的是之后的三十天：每天早上打开面板，把数字抄进一张表。</span></div>
+      <div class="type-row"><span><b>界面</b>Sans 400–500 · 14</span><span style="font-size:.875rem">首页　文章　动态　友链　加载更早的文章</span></div>
+      <div class="type-row"><span><b>元信息</b>Mono 400 · 12 · 0.08em 大写标签</span><span class="meta" style="font-size:.75rem"><span>2026-12-11</span><span>4,280 字</span><span>约 12 分钟</span><span>§ 02</span><span>// CATEGORIES</span></span></div>
+      <p class="txt" style="margin-top:1.25rem">对应 --theme-heading-font（衬线）、--theme-heading-tracking（-0.01em ~ -0.03em）、--theme-meta-size（0.75rem）、--theme-kicker-size（0.75rem）、--theme-kicker-tracking（0.08em）、--theme-widget-title-size（0.75rem）。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="s4">
+    <header><b>04</b><h2>外壳</h2><p>ThemeShell 的布局与它在契约里的取值。</p></header>
+    <div>
+      <div class="layout-diagrams">
+        <div>
+          <div class="ld">
+            <div class="t"><i></i>站名 <span style="margin-left:1rem">01 <u>首页</u>　02 文章　03 动态　05 更多▾</span><span style="margin-left:auto">[搜索 /] ◐ 中 登录</span></div>
+            <div class="g" style="grid-template-columns:1fr 3fr 2.2fr"><div class="b">VOL<br>日期</div><div class="b ink">刊头：头像 · 站名 · 标语 · 社交</div><div class="b acc">横幅图版<br>按焦点裁切</div></div>
+            <div class="g" style="grid-template-columns:1fr 3.4fr 1.8fr;padding-top:0"><div class="b">01<br><br>02<br><br>03</div><div class="b" style="min-height:7rem">文章行 row<br>序号落在左栏</div><div class="b">动态<br>分类<br>标签</div></div>
+            <div class="g" style="padding-top:0"><div class="b" style="min-height:1.25rem">signature 页脚</div></div>
+          </div>
+          <div class="ld-cap">≥1280 · 9rem / 1fr / 17.5rem · 栅格 80rem</div>
+        </div>
+        <div>
+          <div class="ld">
+            <div class="t"><i></i>站名 <span style="margin-left:auto">01 <u>首页</u> 02 …</span></div>
+            <div class="g" style="grid-template-columns:1fr 1fr"><div class="b ink">刊头</div><div class="b acc">图版</div></div>
+            <div class="g" style="grid-template-columns:2fr 1fr;padding-top:0"><div class="b" style="min-height:7rem">01 文章行<br>（序号回到行内）</div><div class="b">卡片</div></div>
+          </div>
+          <div class="ld-cap">1024–1279 · 左栏收起</div>
+        </div>
+        <div>
+          <div class="ld">
+            <div class="t"><i></i><span style="margin-left:auto">⌕ ☰</span></div>
+            <div class="g"><div class="b ink">刊头</div><div class="b acc">图版</div><div class="b" style="min-height:5rem">文章行</div><div class="b">全部卡片<br>（宽卡形）</div></div>
+          </div>
+          <div class="ld-cap">&lt;1024 · 单列</div>
+        </div>
+      </div>
+
+      <h3>契约取值</h3>
+      <table class="table">
+        <thead><tr><th>项</th><th>cld 的取值</th></tr></thead>
+        <tbody>
+          <tr><td>identityInFirstScreen</td><td><em>["home"]</em> 首页刊头已有头像、作者与简介，首页不再出个人资料卡；其余页面在卡片列第一位。</td></tr>
+          <tr><td>taglineOn</td><td><em>["home"]</em> 标语只出现在刊头，标语末尾带一个信号色光标块。</td></tr>
+          <tr><td>FirstScreenProvider</td><td>首页 30rem（首帧即固定，图版 object-fit 裁切，不跳动）；其余页面 0，文章目录从页顶就在。</td></tr>
+          <tr><td>卡片位置</td><td>首页与内页：右列一组，按 host 顺序。文章页：正文下方的「附录」带，跨两列。&lt;1024 一律单列，卡片在内容之后。</td></tr>
+          <tr><td>card 容器</td><td>每张卡一个 <code>container: card / inline-size</code>。右列 17.5rem → 窄形；附录带与单列 → 宽形（个人资料横躺、分类变 pill、动态两到三列）。</td></tr>
+          <tr><td>目录</td><td>≥1280 在左边栏渲染一个 <code>TocSlot</code>（sticky、定高、内部滚动），<code>--shell-toc-side: block</code>；以下隐藏并设 <code>--shell-toc-side: none; --shell-toc-compact: flex</code>，浮动按钮打开。无标题的文章，槽位用 <code>:has()</code> 显示「← 返回文章列表」。</td></tr>
+          <tr><td>导航分组</td><td>顶栏里用共享的 <code>NavGroupMenu</code>；菜单行由主题样式表画成索引行（a/b/c 编号、外链写域名与 ↗、当前行左侧信号色竖条）。</td></tr>
+          <tr><td>紧凑菜单</td><td>顶栏下方的整页面板：条目用衬线大字、两位编号、细线分隔，当前项后接光标块；账户、配色、语言在底部为分段按钮。<code>coversPage</code> 锁住背后页面。</td></tr>
+          <tr><td>浮动操作</td><td>固定在右下，3rem 方块，纸面底 + 实线边 + 硬投影；按下时投影收回。</td></tr>
+          <tr><td>页面区域</td><td><code>data-theme-shell="cld"</code>，<code>data-shell-region</code> 标 body / main / sidebar（右列与附录带都是 sidebar）/ footer。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s5">
+    <header><b>05</b><h2>组件</h2><p>主题只画共享组件的外观，不替换组件。</p></header>
+    <div>
+      <div class="comp-grid">
+        <div class="comp comp--wide">
+          <small>顶栏 · 当前项是压在底线上的 3px 信号色条；分组菜单展开态</small>
+          <div class="demo-bar">
+            <nav class="nav" aria-label="示例导航">
+              <a href="#" aria-current="page"><i>01</i>首页</a><a href="#"><i>02</i>文章</a><a href="#"><i>03</i>动态</a>
+              <div class="nav-group is-current"><button type="button"><i>05</i>更多<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+                <div class="group-menu float is-open" style="z-index:2">
+                  <a class="group-item" href="#" aria-current="page"><b>a</b><span>关于本站</span><small></small></a>
+                  <a class="group-item" href="#"><b>b</b><span>装备清单</span><small></small></a>
+                  <a class="group-item" href="#"><b>c</b><span>GitHub</span><small>github.com ↗</small></a>
+                </div>
+              </div>
+            </nav>
+          </div>
+          <div style="height:10.5rem"></div>
+        </div>
+
+        <div class="comp">
+          <small>按钮 · 实心 / 描边 / 文字；悬停抬起 1px 出硬投影，按下压回</small>
+          <div class="chips" style="gap:.75rem;align-items:center">
+            <button class="btn btn--solid" type="button">发布</button>
+            <button class="btn btn--line" type="button">加载更多</button>
+            <button class="btn btn--text" type="button">取消</button>
+          </div>
+          <small style="margin-top:1.5rem">标记 · 置顶 / 热门 / 作者</small>
+          <div class="chips"><span class="flag flag--accent">置顶</span><span class="flag flag--ink">热门</span><span class="flag flag--accent">作者</span></div>
+        </div>
+
+        <div class="comp">
+          <small>标签与分类 pill · --theme-chip-bg 透明 · --theme-chip-edge 28% 墨</small>
+          <div class="chips"><a class="chip" href="#">cloudflare<small>21</small></a><a class="chip is-on" href="#">d1<small>9</small></a><a class="chip" href="#">徒步<small>14</small></a><a class="chip chip--plain" href="#">工程<small>58</small></a></div>
+          <small style="margin-top:1.5rem">链接 · 正文下划线 55% 信号色，悬停加粗；界面链接下划线从左画出</small>
+          <p style="font-size:.9375rem">读完<a class="link" href="#">上一篇关于 FTS5 的文章</a>再看这篇。</p>
+        </div>
+
+        <div class="comp comp--wide">
+          <small>文章行 · postCard = row · 无封面时不加占位条（noCoverStrip = remove）</small>
+          <div class="list">
+            <article class="row">
+              <div>
+                <div class="row__flags"><span class="flag flag--accent">置顶</span></div>
+                <h3><a href="post.html">把博客搬上 Cloudflare Workers：一次冷启动的账本</a></h3>
+                <p class="row__sum">从 Vercel 迁过来的第三十天。D1、R2、KV 各花了多少，冷启动到底慢在哪一步。</p>
+                <div class="meta"><span>2026-12-11</span><span>工程</span><span>12 分钟</span><span>1.2k 阅读</span></div>
+              </div>
+              <a class="row__cover" href="post.html" tabindex="-1" aria-hidden="true"><img src="assets/banner.jpg" alt="" style="object-position:70% 75%"></a>
+            </article>
+          </div>
+        </div>
+
+        <div class="comp">
+          <small>侧栏卡片 · 窄形（17.5rem 槽）</small>
+          <div style="max-width:17.5rem" class="card">
+            <div class="card__head"><h2 class="card__title">分类</h2></div>
+            <ul class="cat-list"><li><a href="#">工程<b>58</b></a></li><li><a href="#">山<b>27</b></a></li><li><a href="#">设计<b>19</b></a></li></ul>
+          </div>
+        </div>
+
+        <div class="comp">
+          <small>同一张卡 · 宽形（≥20rem 槽）</small>
+          <div class="card">
+            <div class="card__head"><h2 class="card__title">分类</h2></div>
+            <ul class="cat-list"><li><a href="#">工程<b>58</b></a></li><li><a href="#">山<b>27</b></a></li><li><a href="#">设计<b>19</b></a></li><li><a href="#">随笔<b>16</b></a></li></ul>
+          </div>
+        </div>
+
+        <div class="comp comp--wide">
+          <small>个人资料卡 · 宽形横躺（附录带 / 单列时）</small>
+          <div class="card">
+            <div class="profile">
+              <div class="profile__top"><img class="avatar" src="assets/avatar.jpg" alt="" width="56" height="56"><div><div class="profile__name">林霁</div><div class="byline__role">前端 / 登山 / 针管笔</div></div></div>
+              <p class="profile__bio">在杭州写前端，周末去爬山。这里记录踩过的坑和走过的路。</p>
+              <div class="profile__stats"><div><b>128</b>文章</div><div><b>5</b>分类</div><div><b>40</b>标签</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="comp">
+          <small>对话框 · --theme-dialog-shadow 6px 硬投影 · 直角</small>
+          <div class="dialog-demo" role="presentation">
+            <h4>删除这条动态？</h4>
+            <p>删除后不能恢复，评论也会一起删掉。</p>
+            <div class="acts"><button class="btn btn--text" type="button">取消</button><button class="btn btn--solid" type="button">删除</button></div>
+          </div>
+        </div>
+
+        <div class="comp">
+          <small>Toast · 反色墨块，与纸面对比最强</small>
+          <div class="toast-demo"><b>OK</b>链接已复制到剪贴板</div>
+          <small style="margin-top:1.5rem">导语 · summary = standfirst</small>
+          <p class="standfirst" style="margin:0;font-size:1rem">这篇是账本，不是教程。</p>
+        </div>
+
+        <div class="comp comp--wide">
+          <small>代码块 · 文件名栏 + 行号；关键字用信号色，字符串固定绿色相</small>
+          <div class="code"><div class="code__bar"><span>src/features/theme/themes.ts</span><button type="button">复制</button></div><pre><span class="l"><span class="k">const</span> cldTheme: Theme = {</span><span class="l">  id: <span class="s">"cld"</span>,</span><span class="l">  recipe: { postCard: <span class="s">"row"</span>, archive: <span class="s">"index"</span>, footer: <span class="s">"signature"</span> },</span><span class="l">};</span></pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="s6">
+    <header><b>06</b><h2>Theme Recipe</h2><p>只在已有形式里挑，不新增形式。</p></header>
+    <div>
+      <table class="table">
+        <thead><tr><th>项</th><th>取值</th><th>理由</th></tr></thead>
+        <tbody>
+          <tr><td>postCard</td><td><em>row</em></td><td>细线下的平铺行，最像手册目录；动态时间线同样成行，含发布框。</td></tr>
+          <tr><td>meta</td><td><em>inline</em></td><td>等宽纯文字、圆点分隔，不要图标块。</td></tr>
+          <tr><td>noCoverStrip</td><td><em>remove</em></td><td>没有封面就是没有，不放占位条。</td></tr>
+          <tr><td>headingAccent</td><td><em>off</em></td><td>标题前不加短竖条；层级交给 § 编号和细线。</td></tr>
+          <tr><td>summary</td><td><em>standfirst</em></td><td>导语段 + 左侧 2px 信号色线。</td></tr>
+          <tr><td>archive</td><td><em>index</em></td><td>年份大号等宽数字 + 规整索引行。</td></tr>
+          <tr><td>footer</td><td><em>signature</em></td><td>作者名用标题字体，另一端是订阅链接与版权，像手册末页的署名。</td></tr>
+        </tbody>
+      </table>
+      <p class="txt" style="margin-top:1rem">这套组合与 namecard 最接近（row / inline / remove / off / standfirst / index / signature），两者的区别在外壳：namecard 是名片式首屏，cld 是三列账本栅格、左栏编号与目录、文章页附录带。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="s7">
+    <header><b>07</b><h2>主题选项</h2><p>Theme.options，全部 z.catch 回落默认值。</p></header>
+    <div>
+      <table class="table">
+        <thead><tr><th>键</th><th>选项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>grid</td><td><em>on</em>（默认） / off</td><td>纸面栅格：在页面背景上画出外壳的列线（5% 墨），像账本纸。关掉就是干净的纸面。</td></tr>
+          <tr><td>masthead</td><td><em>image</em>（默认） / type</td><td>首页刊头：带横幅图版，或纯文字（站名放大到 92px，适合没有好横幅图的站点）。两种的首屏高度相同。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s8">
+    <header><b>08</b><h2>落地映射</h2><p>设计变量到 --theme-* 的对应，供实现时照抄。</p></header>
+    <div>
+      <table class="table">
+        <thead><tr><th>--theme-*</th><th>cld 取值</th></tr></thead>
+        <tbody>
+          <tr><td>ground / surface</td><td>--cld-ground（两者相同：内容直接落在纸上）</td></tr>
+          <tr><td>raised / code-bg</td><td>--cld-raised / --cld-code-bg</td></tr>
+          <tr><td>accent</td><td>oklch(0.505 0.14 var(--fuwari-hue))，暗色 oklch(0.77 0.12 …)</td></tr>
+          <tr><td>card-radius / card-shadow</td><td>0 / none；card-shadow-hover: none（悬停只画标题下划线）</td></tr>
+          <tr><td>cover-radius</td><td>0，封面 1px 细线边</td></tr>
+          <tr><td>chip-radius · button-radius · pager-radius</td><td>2px · 2px · 0</td></tr>
+          <tr><td>chip-bg / chip-edge / chip-count-bg</td><td>transparent / 墨 28% / transparent</td></tr>
+          <tr><td>rule / rule-style</td><td>墨 13% / solid</td></tr>
+          <tr><td>solid-bg / solid-fg</td><td>--cld-ink / --cld-ground（实心按钮是墨块，不是信号色）</td></tr>
+          <tr><td>tonal-bg / tonal-fg</td><td>墨 4.5% / --cld-ink</td></tr>
+          <tr><td>plain-bg-hover / -active</td><td>墨 4.5% / 墨 8%</td></tr>
+          <tr><td>float-bg / -shadow / -radius / -backdrop</td><td>--cld-raised / 3px 3px 0 墨 16% + 1px 实线边 / 0 / none</td></tr>
+          <tr><td>dialog-radius / dialog-shadow</td><td>0 / 6px 6px 0 墨 14%</td></tr>
+          <tr><td>toast-pad</td><td>0.75rem 1rem（反色墨块）</td></tr>
+          <tr><td>standalone-border / -radius</td><td>1px solid 墨 28% / 0</td></tr>
+          <tr><td>heading-font / heading-tracking</td><td>Noto Serif SC / -0.01em</td></tr>
+          <tr><td>meta-size / meta-weight</td><td>0.75rem / 400（等宽）</td></tr>
+          <tr><td>kicker-size / -tracking / -color</td><td>0.75rem / 0.08em / --cld-ink-3</td></tr>
+          <tr><td>widget-title-size / -tracking / -color</td><td>0.75rem / 0.08em / --cld-ink（前缀 // ）</td></tr>
+          <tr><td>widget-rule</td><td>标题下 1px 88% 墨实线</td></tr>
+          <tr><td>list-title-size / page-title-size</td><td>1.375rem / 2.75rem</td></tr>
+          <tr><td>row-pad-y</td><td>1.75rem</td></tr>
+          <tr><td>link-underline-style</td><td>solid，55% 信号色，偏移 4px</td></tr>
+        </tbody>
+      </table>
+      <h3>动效与无障碍</h3>
+      <p class="txt">悬停只有四种变化：标题下划线从左画出（0.3s）、封面放大 1.03、按钮抬起 1px 出硬投影、浮层 4px 下落淡入。没有入场动画，没有滚动触发。<code>prefers-reduced-motion</code> 下全部静止。</p>
+      <p class="txt">焦点环 2px 信号色、偏移 2px；所有可点区域不低于 44px（行内链接除外）；ink-3 在纸面上 5.1:1，在暗色上 6.1:1。</p>
+      <h3>不做的事</h3>
+      <p class="txt">毛玻璃、渐变、柔和大阴影、圆角大于 3px 的盒子、紫色、彩色图标、首屏视频、滚动视差。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__in">
+    <div class="footer__who"><strong>cld</strong><p>Flare Stack Blog 主题设计稿 · 仅为 HTML 设计模型，尚未实现。</p></div>
+    <div class="footer__end"><nav aria-label="页面"><a href="home.html">首页稿</a><a href="post.html">文章稿</a></nav><div>示例图片取自 src_personal</div></div>
+  </div>
+</footer>
+</body>
+</html>

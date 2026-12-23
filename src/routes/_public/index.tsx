@@ -8,7 +8,12 @@ import {
   POPULAR_POSTS_LIMIT,
 } from "@/features/posts/components/home-page";
 import { HomePageSkeleton } from "@/features/posts/components/home-page-skeleton";
-import { popularPostsQuery, homePostsQuery } from "@/features/posts/queries";
+import {
+  archivePostsQuery,
+  homePostsQuery,
+  pinnedPostsQuery,
+  popularPostsQuery,
+} from "@/features/posts/queries";
 import { pageSearchSchema } from "@/lib/public-search";
 import { buildCanonicalUrl, canonicalLink } from "@/lib/seo";
 
@@ -22,6 +27,8 @@ export const Route = createFileRoute("/_public/")({
       context.queryClient.ensureQueryData(
         popularPostsQuery(POPULAR_POSTS_LIMIT),
       ),
+      context.queryClient.ensureQueryData(pinnedPostsQuery()),
+      context.queryClient.ensureQueryData(archivePostsQuery()),
       context.queryClient.ensureQueryData(latestMomentsQuery),
     ]);
 
@@ -59,10 +66,14 @@ function HomeRoute() {
   const { data: popularPosts } = useSuspenseQuery(
     popularPostsQuery(POPULAR_POSTS_LIMIT),
   );
+  const { data: pinnedPosts } = useSuspenseQuery(pinnedPostsQuery());
+  const { data: archivePosts } = useSuspenseQuery(archivePostsQuery());
   return (
     <HomePage
       posts={data.items}
       popularPosts={popularPosts}
+      pinnedPosts={pinnedPosts}
+      archivePosts={archivePosts}
       page={data.page}
       totalPages={data.totalPages}
     />

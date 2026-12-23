@@ -9,6 +9,8 @@ import {
   Pin,
   Tag,
 } from "lucide-react";
+import { useState } from "react";
+import { useFallbackCoverUrl } from "@/features/background/queries";
 import {
   getPublicImageSrc,
   getPublicImageSrcSet,
@@ -20,7 +22,10 @@ import {
 } from "@/features/posts/utils/post-public-search";
 import type { PostItem } from "@/features/posts/schema/posts.schema";
 import { formatPublicPostDate } from "@/features/posts/utils/format-public-post-date";
-import { useThemeRecipe } from "@/features/theme/components/theme-recipe";
+import {
+  useThemeId,
+  useThemeRecipe,
+} from "@/features/theme/components/theme-recipe";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { MetaItem } from "./post-meta";
@@ -139,9 +144,17 @@ function PostListMeta({ post }: { post: PostItem }) {
   );
 }
 
+const FALLBACK_COVER_THEMES = new Set(["zlu", "klu", "magic"]);
+
 function PostCardBox({ post, pinned, popular, index }: PostCardProps) {
   const recipe = useThemeRecipe();
-  const hasCover = Boolean(post.cover);
+  const themeId = useThemeId();
+  const useAutoCover =
+    !post.cover && themeId !== null && FALLBACK_COVER_THEMES.has(themeId);
+  const fallbackCoverUrl = useFallbackCoverUrl(useAutoCover);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const showFallbackCover = useAutoCover && !fallbackFailed;
+  const hasCover = Boolean(post.cover) || showFallbackCover;
   const strip = !hasCover && recipe.noCoverStrip === "keep";
   const coverWidth = "28%";
   const inlineMeta = recipe.meta === "inline";
@@ -216,7 +229,7 @@ function PostCardBox({ post, pinned, popular, index }: PostCardProps) {
         </div>
       </div>
 
-      {hasCover && post.cover ? (
+      {hasCover && (post.cover || showFallbackCover) ? (
         <Link
           to="/post/$slug"
           params={{ slug: post.slug }}
@@ -227,19 +240,29 @@ function PostCardBox({ post, pinned, popular, index }: PostCardProps) {
           <div className="absolute pointer-events-none z-20 w-full h-full flex items-center justify-center">
             <ChevronRight className="transition opacity-0 group-hover:opacity-100 scale-50 group-hover:scale-100 text-white text-5xl" />
           </div>
-          <img
-            src={getPublicImageSrc(post.cover.url, PUBLIC_IMAGE_WIDTH.cover)}
-            srcSet={getPublicImageSrcSet(post.cover.url, [
-              PUBLIC_IMAGE_WIDTH.cover,
-              PUBLIC_IMAGE_WIDTH.cover * 2,
-            ])}
-            sizes="(min-width: 768px) 28vw, 100vw"
-            alt={post.title}
-            loading={coverLoading(index)}
-            width={post.cover.width ?? undefined}
-            height={post.cover.height ?? undefined}
-            className="w-full h-full object-cover"
-          />
+          {post.cover ? (
+            <img
+              src={getPublicImageSrc(post.cover.url, PUBLIC_IMAGE_WIDTH.cover)}
+              srcSet={getPublicImageSrcSet(post.cover.url, [
+                PUBLIC_IMAGE_WIDTH.cover,
+                PUBLIC_IMAGE_WIDTH.cover * 2,
+              ])}
+              sizes="(min-width: 768px) 28vw, 100vw"
+              alt={post.title}
+              loading={coverLoading(index)}
+              width={post.cover.width ?? undefined}
+              height={post.cover.height ?? undefined}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <img
+              src={fallbackCoverUrl}
+              alt={post.title}
+              loading={coverLoading(index)}
+              onError={() => setFallbackFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          )}
         </Link>
       ) : strip ? (
         <Link
@@ -372,11 +395,18 @@ export function plateCharacter(title: string) {
  * come in after its tile has scrolled into view.
  */
 function PostTile({ post, pinned, popular }: PostCardProps) {
+  const themeId = useThemeId();
+  const useAutoCover =
+    !post.cover && themeId !== null && FALLBACK_COVER_THEMES.has(themeId);
+  const fallbackCoverUrl = useFallbackCoverUrl(useAutoCover);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const showFallbackCover = useAutoCover && !fallbackFailed;
+
   return (
     <article className="fuwari-card-item fuwari-tile">
       <div
         className="fuwari-tile-lead"
-        data-lead={post.cover ? "cover" : "plate"}
+        data-lead={post.cover || showFallbackCover ? "cover" : "plate"}
       >
         {post.cover ? (
           <img
@@ -388,6 +418,14 @@ function PostTile({ post, pinned, popular }: PostCardProps) {
             sizes="(min-width: 44rem) min(50vw, 36rem), 100vw"
             alt=""
             loading="lazy"
+            className="fuwari-tile-cover"
+          />
+        ) : showFallbackCover ? (
+          <img
+            src={fallbackCoverUrl}
+            alt=""
+            loading="lazy"
+            onError={() => setFallbackFailed(true)}
             className="fuwari-tile-cover"
           />
         ) : (

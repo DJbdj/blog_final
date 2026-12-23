@@ -21,6 +21,10 @@ import {
 } from "./shells/sidebar/options";
 import { sidebarShell } from "./shells/sidebar/sidebar-shell";
 import sidebarStylesheet from "./shells/sidebar/sidebar.css?url";
+import { kluShell } from "./shells/klu/klu-shell";
+import kluStylesheet from "./shells/klu/klu.css?url";
+import { magicShell } from "./shells/magic/magic-shell";
+import magicStylesheet from "./shells/magic/magic.css?url";
 import { zluShell } from "./shells/zlu/zlu-shell";
 import zluStylesheet from "./shells/zlu/zlu.css?url";
 import { BUILT_IN_THEME_IDS, type ThemeId } from "./theme-ids";
@@ -211,8 +215,44 @@ const zluTheme: Theme = {
   options: z.object({}),
 };
 
+const kluTheme: Theme = {
+  id: "klu",
+  name: m.theme_klu_name,
+  shell: kluShell,
+  stylesheet: kluStylesheet,
+  recipe: {
+    postCard: "card",
+    meta: "inline",
+    noCoverStrip: "remove",
+    headingAccent: "on",
+    summary: "box",
+    archive: "index",
+    footer: "colophon",
+  },
+  options: z.object({}),
+};
+
+const magicTheme: Theme = {
+  id: "magic",
+  name: m.theme_magic_name,
+  shell: magicShell,
+  stylesheet: magicStylesheet,
+  recipe: {
+    postCard: "tile",
+    meta: "inline",
+    noCoverStrip: "remove",
+    headingAccent: "off",
+    summary: "standfirst",
+    archive: "covers",
+    footer: "signature",
+  },
+  options: z.object({}),
+};
+
 const BUILT_IN_THEMES = {
   zlu: zluTheme,
+  klu: kluTheme,
+  magic: magicTheme,
   classic: classicTheme,
   namecard: namecardTheme,
   immersive: immersiveTheme,

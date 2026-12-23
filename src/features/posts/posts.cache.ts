@@ -1,6 +1,7 @@
 import { defineEntry } from "@/features/cache/public-cache";
 import * as PostRepo from "@/features/posts/data/posts.data";
 import {
+  ArchivePostItemSchema,
   PostItemSchema,
   HomePostsResponseSchema,
   PostListResponseSchema,
@@ -36,6 +37,16 @@ export const pinnedPosts = defineEntry({
   ttl: "7d",
   invalidatedBy: POST_PUBLIC_REASONS,
   load: (context) => PostRepo.findPinnedPosts(context.db),
+});
+
+export const archivePosts = defineEntry({
+  name: "posts.archive",
+  namespace: "posts:archive",
+  key: (_params: Record<string, never>) => ["posts", "archive"],
+  schema: ArchivePostItemSchema.array(),
+  ttl: "7d",
+  invalidatedBy: POST_PUBLIC_REASONS,
+  load: (context) => PostRepo.getArchivePosts(context.db),
 });
 
 export const popularPosts = defineEntry({

@@ -14,6 +14,7 @@ import * as PublicAssignmentRepo from "@/features/posts/data/public-assignments.
 import * as PostRevisionRepo from "@/features/posts/data/post-revisions.data";
 import * as PostRepo from "@/features/posts/data/posts.data";
 import {
+  archivePosts,
   pinnedPosts,
   homePosts,
   postBySlug,
@@ -273,6 +274,12 @@ export async function getPinnedPosts(
   context: DbContext & { executionCtx: ExecutionContext },
 ) {
   return pinnedPosts.get(context, {});
+}
+
+export async function getArchivePosts(
+  context: DbContext & { executionCtx: ExecutionContext },
+) {
+  return archivePosts.get(context, {});
 }
 
 export async function getPostsCursor(

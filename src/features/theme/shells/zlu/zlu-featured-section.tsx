@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, Clock, Star } from "lucide-react";
+import { useState } from "react";
+import { useFallbackCoverUrl } from "@/features/background/queries";
 import {
   getPublicImageSrc,
   PUBLIC_IMAGE_WIDTH,
@@ -10,14 +12,70 @@ import { m } from "@/paraglide/messages";
 
 interface ZluFeaturedSectionProps {
   posts: Array<PostItem>;
+  /** When true, shows an empty state message when no featured posts are pinned. */
+  showEmpty?: boolean;
+}
+
+function FeaturedCardCover({
+  post,
+  fallbackUrl,
+}: {
+  post: PostItem;
+  fallbackUrl: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const src = post.cover
+    ? getPublicImageSrc(post.cover.url, PUBLIC_IMAGE_WIDTH.rowCover)
+    : fallbackUrl;
+
+  if (failed || !src) {
+    return (
+      <div className="zlu-featured-cover zlu-featured-cover-fallback">
+        <Star size={28} strokeWidth={1.5} aria-hidden="true" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="zlu-featured-cover">
+      <img
+        src={src}
+        alt={post.title}
+        className="zlu-featured-image"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
 }
 
 /**
  * Horizontal-scroll Featured Posts ("精选文章") strip shown at the top of the
- * homepage when the ZLu theme is active and pinned posts exist.
+ * homepage when the ZLu or Magic theme is active.
  */
-export function ZluFeaturedSection({ posts }: ZluFeaturedSectionProps) {
-  if (posts.length === 0) return null;
+export function ZluFeaturedSection({
+  posts,
+  showEmpty = false,
+}: ZluFeaturedSectionProps) {
+  const needsFallback = posts.some((post) => !post.cover);
+  const fallbackUrl = useFallbackCoverUrl(needsFallback);
+
+  if (posts.length === 0) {
+    if (!showEmpty) return null;
+    return (
+      <section
+        className="zlu-featured-section fuwari-onload-animation"
+        style={{ animationDelay: "var(--fuwari-content-delay)" }}
+        aria-label={m.zlu_featured_posts_title()}
+      >
+        <h2 className="zlu-featured-title">
+          <Star size={18} className="zlu-featured-star" fill="currentColor" />
+          <span>{m.zlu_featured_posts_title()}</span>
+        </h2>
+        <p className="zlu-featured-empty">{m.zlu_featured_empty()}</p>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -37,23 +95,7 @@ export function ZluFeaturedSection({ posts }: ZluFeaturedSectionProps) {
               params={{ slug: post.slug }}
               className="zlu-featured-card-link"
             >
-              {post.cover ? (
-                <div className="zlu-featured-cover">
-                  <img
-                    src={getPublicImageSrc(
-                      post.cover.url,
-                      PUBLIC_IMAGE_WIDTH.rowCover,
-                    )}
-                    alt={post.title}
-                    className="zlu-featured-image"
-                    loading="lazy"
-                  />
-                </div>
-              ) : (
-                <div className="zlu-featured-cover zlu-featured-cover-fallback">
-                  <Star size={28} strokeWidth={1.5} aria-hidden="true" />
-                </div>
-              )}
+              <FeaturedCardCover post={post} fallbackUrl={fallbackUrl} />
               <div className="zlu-featured-content">
                 <div className="zlu-featured-badge">
                   <Star size={12} fill="currentColor" aria-hidden="true" />

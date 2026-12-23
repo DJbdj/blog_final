@@ -85,13 +85,15 @@ describe("the Theme registry", () => {
     }
   });
 
-  it("lists Posts as cards in zlu and classic, rows in namecard and tiles in immersive and sidebar", () => {
+  it("lists Posts as cards in zlu, klu and classic, rows in namecard and tiles in magic, immersive and sidebar", () => {
     expect(
       Object.fromEntries(
         THEMES.map((theme) => [theme.id, theme.recipe.postCard]),
       ),
     ).toEqual({
       zlu: "card",
+      klu: "card",
+      magic: "tile",
       classic: "card",
       namecard: "row",
       immersive: "tile",
@@ -99,13 +101,15 @@ describe("the Theme registry", () => {
     });
   });
 
-  it("closes the page with a caption in zlu and classic, a signature in namecard, a band in immersive and a colophon in sidebar", () => {
+  it("closes the page with a caption in zlu and classic, a signature in magic and namecard, a band in immersive and a colophon in klu and sidebar", () => {
     expect(
       Object.fromEntries(
         THEMES.map((theme) => [theme.id, theme.recipe.footer]),
       ),
     ).toEqual({
       zlu: "caption",
+      klu: "colophon",
+      magic: "signature",
       classic: "caption",
       namecard: "signature",
       immersive: "band",

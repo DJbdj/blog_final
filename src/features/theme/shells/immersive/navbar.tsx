@@ -19,6 +19,7 @@ import { MobileMenu } from "@/components/layout/mobile-menu";
 import { NavGroupMenu } from "@/components/layout/nav-group-menu";
 import { isNavGroup } from "@/components/layout/nav-options";
 import { PublicNavLink } from "@/components/layout/public-nav-link";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useMenuPanel } from "@/components/layout/use-menu-panel";
 import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -325,6 +326,7 @@ export function Navbar({ user, navOptions, isLoading, logout }: NavbarProps) {
                 <span aria-hidden="true">{m.nav_search()}</span>
               </Link>
               <div className="immersive-desktop-tools">
+                <ThemeSwitcher className="immersive-tool immersive-language" />
                 <ColourSchemeToggle className="immersive-tool immersive-scheme" />
                 <LanguageSwitcher className="immersive-tool immersive-language" />
                 <IconButton

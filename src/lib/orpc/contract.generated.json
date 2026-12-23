@@ -60,6 +60,16 @@
         }
       }
     },
+    "archive": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/posts/archive/tree"
+        }
+      }
+    },
     "admin": {
       "list": {
         "~orpc": {
@@ -1221,6 +1231,16 @@
         "route": {
           "method": "GET",
           "path": "/background/landscape"
+        }
+      }
+    },
+    "cover": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {},
+        "route": {
+          "method": "GET",
+          "path": "/background/cover"
         }
       }
     }

@@ -17,6 +17,7 @@ import {
 } from "@/components/layout/nav-options";
 import { PublicNavLink } from "@/components/layout/public-nav-link";
 import { SocialLinks } from "@/components/layout/social-links";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useMenuPanel } from "@/components/layout/use-menu-panel";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DisclosureChevron, DisclosurePanel } from "@/components/ui/disclosure";
@@ -268,6 +269,7 @@ export function ZluRail(props: ZluRailProps) {
         <SocialLinks className="zlu-socials" />
         <div className="zlu-tools">
           <ZluAccount {...props} />
+          <ThemeSwitcher className="zlu-tool" />
           <ColourSchemeToggle className="zlu-tool" />
           <LanguageSwitcher className="zlu-tool" />
         </div>
