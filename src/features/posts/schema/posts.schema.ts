@@ -451,6 +451,22 @@ export const ArchivePostItemSchema = z.object({
   slug: z.string(),
   publishedAt: coercedDate,
   tags: z.array(TagSelectSchema.pick({ id: true, name: true })),
+  recentViews: z
+    .number()
+    .int()
+    .nonnegative()
+    .optional()
+    .describe(
+      "Recent page views (such as the last 30 days) driving the archive node's heat color. Omitted until analytics is wired up.",
+    ),
+  totalViews: z
+    .number()
+    .int()
+    .nonnegative()
+    .optional()
+    .describe(
+      "Historical cumulative page views driving the archive node's size. Omitted until analytics is wired up.",
+    ),
 });
 export type ArchivePostItem = z.infer<typeof ArchivePostItemSchema>;
 
