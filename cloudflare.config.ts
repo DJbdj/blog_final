@@ -17,7 +17,9 @@ const d1DatabaseId =
 const kvNamespaceId =
   env.KV_NAMESPACE_ID?.trim() || "00000000000000000000000000000000";
 const domain = env.DOMAIN?.trim();
-const useRoutes = ["1", "true", "yes", "on"].includes(
+// Default to Workers Routes when DOMAIN is configured (matches external CNAME /
+// CDN setups without Custom Domain DNS conflicts); set ROUTE=0 to opt out.
+const useRoutes = !["0", "false", "no", "off"].includes(
   env.ROUTE?.trim().toLowerCase() ?? "",
 );
 
@@ -71,11 +73,6 @@ export default defineConfig((ctx) => {
         App: exports.worker({ cache: { enabled: true } }),
         RateLimiter: exports.durableObject({ storage: "sqlite" }),
         PostPublisher: exports.durableObject({ storage: "sqlite" }),
-        // Retire the legacy v1.5.2 PasswordHasher Durable Object namespace
-        // when upgrading directly from v1.5.2 to v3.x.
-        ...(isTest
-          ? {}
-          : { PasswordHasher: exports.durableObject({ state: "deleted" }) }),
       },
     },
   };

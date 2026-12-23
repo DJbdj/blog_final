@@ -159,7 +159,7 @@ describe("The Admin's variables", () => {
 
   it("the stylesheets that read the hue are public Theme Shells or override it for the Admin", () => {
     const readers = sourceFiles(SRC)
-      .map((path) => relative(SRC, path))
+      .map((path) => relative(SRC, path).replaceAll("\\", "/"))
       .filter(
         (path) =>
           path !== "styles.css" &&

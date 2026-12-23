@@ -15,6 +15,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    pool: "forks",
+    server: {
+      deps: {
+        inline: ["zod"],
+      },
+    },
     // A Theme's stylesheet URL names its file (themes.test.ts reads it).
     css: { include: [/\/(features\/theme|tests\/theme-fixture)\/.+\.css/] },
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
