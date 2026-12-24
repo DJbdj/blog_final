@@ -24,8 +24,12 @@ import type { PostEditorData, PostEditorProps, PostEditorSave } from "./types";
 
 const publish = vi.hoisted(() => vi.fn());
 const discardChanges = vi.hoisted(() => vi.fn());
+const uploadMedia = vi.hoisted(() => vi.fn());
+const importMediaFromUrl = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/toast", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
 
 vi.mock("@/lib/orpc", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/orpc")>();
@@ -33,6 +37,7 @@ vi.mock("@/lib/orpc", async (importOriginal) => {
     ...original,
     orpcClient: {
       posts: { admin: { publish, discardChanges } },
+      media: { upload: uploadMedia, importFromUrl: importMediaFromUrl },
     },
   };
 });
@@ -53,8 +58,11 @@ vi.mock("@/hooks/use-motion", async (importOriginal) => ({
 beforeEach(() => {
   publish.mockReset();
   discardChanges.mockReset();
+  uploadMedia.mockReset();
+  importMediaFromUrl.mockReset();
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
+  vi.mocked(toast.warning).mockClear();
 });
 
 afterEach(cleanup);
@@ -724,4 +732,119 @@ it("shows saved, not saving, once the rest of the post was saved without a taken
   expect(screen.getByText(m.editor_meta_slug_taken())).toBeTruthy();
   await new Promise((resolve) => setTimeout(resolve, 1800));
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+function markdownFileInput() {
+  const input = document.querySelector<HTMLInputElement>(
+    'input[type="file"][accept=".md,.markdown,text/markdown"]',
+  );
+  if (!input) throw new Error("Markdown file input not found");
+  return input;
+}
+
+it("imports a .markdown file with front matter summary and local image into an empty editor", async () => {
+  uploadMedia.mockResolvedValue({ url: "/images/diagram.png" });
+  const emptyPost: PostEditorProps["initialData"] = {
+    ...INITIAL,
+    title: "",
+    summary: "",
+    contentJson: { type: "doc", content: [{ type: "paragraph" }] },
+  };
+  const editor = await renderPostEditorPage(
+    createServer().save,
+    () => emptyPost,
+  );
+  const article = new File(
+    [
+      '---\nsummary: "Imported summary"\n---\n# Imported Title\n\n![diagram](diagram.png)\n\nHello body',
+    ],
+    "draft.markdown",
+    { type: "text/markdown" },
+  );
+  const image = new File(["png"], "diagram.png", { type: "image/png" });
+
+  fireEvent.change(markdownFileInput(), {
+    target: { files: [article, image] },
+  });
+
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith(
+      m.editor_import_markdown_success({ title: "Imported Title" }),
+    ),
+  );
+  expect(
+    screen.queryByRole("dialog", {
+      name: m.editor_import_markdown_replace_title(),
+    }),
+  ).toBeNull();
+  expect(uploadMedia).toHaveBeenCalledExactlyOnceWith({ image });
+  expect(editor.getText()).toContain("Hello body");
+  expect(JSON.stringify(editor.getJSON())).toContain("/images/diagram.png");
+  const titleInput = screen.getByPlaceholderText(
+    m.editor_title_placeholder(),
+  ) as HTMLTextAreaElement;
+  expect(titleInput.value).toBe("Imported Title");
+  fireEvent.click(
+    screen.getAllByRole("button", { name: m.editor_info_title() })[0]!,
+  );
+  const summaryInput = screen.getByPlaceholderText(
+    m.editor_summary_placeholder(),
+  ) as HTMLTextAreaElement;
+  expect(summaryInput.value).toBe("Imported summary");
+});
+
+it("confirms before overwriting a non-empty editor and keeps an existing title", async () => {
+  uploadMedia.mockResolvedValue({ url: "/images/pic.png" });
+  const editor = await renderPostEditorPage(createServer().save);
+  const article = new File(
+    ["# File Title\n\n![pic](pic.png)\n\nReplacement body"],
+    "replace.md",
+    { type: "text/markdown" },
+  );
+  const image = new File(["png"], "pic.png", { type: "image/png" });
+
+  // Cancel first: nothing is uploaded and the body stays intact.
+  fireEvent.change(markdownFileInput(), {
+    target: { files: [article, image] },
+  });
+  const firstDialog = await screen.findByRole("dialog", {
+    name: m.editor_import_markdown_replace_title(),
+  });
+  fireEvent.click(
+    within(firstDialog).getByRole("button", { name: m.common_cancel() }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", {
+        name: m.editor_import_markdown_replace_title(),
+      }),
+    ).toBeNull(),
+  );
+  expect(uploadMedia).not.toHaveBeenCalled();
+  expect(editor.getText()).toContain("intro");
+
+  // Confirm: uploads the image, replaces body, keeps the existing editor title.
+  fireEvent.change(markdownFileInput(), {
+    target: { files: [article, image] },
+  });
+  const secondDialog = await screen.findByRole("dialog", {
+    name: m.editor_import_markdown_replace_title(),
+  });
+  fireEvent.click(
+    within(secondDialog).getByRole("button", {
+      name: m.editor_import_markdown_replace_confirm(),
+    }),
+  );
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith(
+      m.editor_import_markdown_success({ title: "File Title" }),
+    ),
+  );
+  expect(uploadMedia).toHaveBeenCalledExactlyOnceWith({ image });
+  expect(editor.getText()).toContain("Replacement body");
+  expect(editor.getText()).not.toContain("intro");
+  const titleInput = screen.getByPlaceholderText(
+    m.editor_title_placeholder(),
+  ) as HTMLTextAreaElement;
+  expect(titleInput.value).toBe("Post");
 });

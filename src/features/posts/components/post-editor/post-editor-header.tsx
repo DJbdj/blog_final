@@ -4,7 +4,6 @@ import {
   Check,
   ExternalLink,
   EyeOff,
-  FileUp,
   GitCompareArrows,
   History,
   PanelRight,
@@ -17,6 +16,7 @@ import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import ConfirmationModal from "@/components/ui/confirmation-modal";
 import { Spinner } from "@/components/ui/spinner";
+import { MarkdownImport } from "../post-manager/components/markdown-import";
 import { readPostListLocation } from "../post-manager/list-position";
 import { postStateOf, publishActionLabel } from "../post-state";
 import { PostStatusBadge } from "../post-status-badge";
@@ -48,7 +48,8 @@ interface PostEditorHeaderProps {
   onOpenInfo: () => void;
   infoOpen: boolean;
   onOpenHistory: () => void;
-  onImportMarkdown: () => void;
+  onImportMarkdown: (files: Array<File>) => void;
+  isImportingMarkdown?: boolean;
 }
 
 function saveLabel(
@@ -103,6 +104,7 @@ export function PostEditorHeader({
   infoOpen,
   onOpenHistory,
   onImportMarkdown,
+  isImportingMarkdown = false,
 }: PostEditorHeaderProps) {
   const [returnLocation] = useState(readPostListLocation);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -210,16 +212,12 @@ export function PostEditorHeader({
         </p>
       </div>
       <div className="post-editor-header-actions">
-        <Button
+        <MarkdownImport
           variant="plain"
-          icon={<FileUp size={16} />}
-          onClick={onImportMarkdown}
-          disabled={busy || conflicted}
-          aria-label={m.editor_import_markdown()}
           className="post-editor-header-tool"
-        >
-          <span>{m.editor_import_markdown()}</span>
-        </Button>
+          disabled={busy || conflicted || isImportingMarkdown}
+          onSelect={onImportMarkdown}
+        />
         <Button
           variant="plain"
           icon={<PanelRight size={16} />}

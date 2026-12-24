@@ -18,6 +18,7 @@
     "migrations/**/*",
     "messages/**",
     "docs/**",
+    "design/**",
     "src_personal/**",
     ".claude/**",
     ".agent/**",

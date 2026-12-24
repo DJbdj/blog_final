@@ -8,16 +8,17 @@ import { Editor } from "@/components/tiptap-editor";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import ConfirmationModal from "@/components/ui/confirmation-modal";
-import { FilePickerInput } from "@/components/ui/file-picker-input";
 import { extensions } from "@/features/posts/editor/config";
 import { CodeBlockHighlightProvider } from "@/features/posts/editor/extensions/code-block/code-block-highlight-context";
 import { postContentOf } from "@/features/posts/editor/extensions/image-placeholder";
 import { postRevisionListQuery } from "@/features/posts/queries";
 import { normalizePostContent } from "@/features/posts/utils/normalize-content";
 import {
-  type ImportedMarkdownPost,
-  parseMarkdownFile,
-} from "@/features/posts/utils/import-markdown";
+  importMarkdownWithMedia,
+  showImportError,
+  showUnsavedImages,
+} from "@/features/posts/utils/markdown-import-feedback";
+import { orpc } from "@/lib/orpc";
 import {
   isValidPostSlug,
   POST_TITLE_MAX_LENGTH,
@@ -68,11 +69,9 @@ export function PostEditor({
   const [editorRenderKey] = useState(`editor:${initialData.id}`);
 
   const editorRef = useRef<TiptapEditor | null>(null);
-  const markdownInputRef = useRef<HTMLInputElement | null>(null);
-  const [pendingImport, setPendingImport] = useState<{
-    fileName: string;
-    parsed: ImportedMarkdownPost;
-  } | null>(null);
+  const [pendingImportFiles, setPendingImportFiles] =
+    useState<Array<File> | null>(null);
+  const [isImportingMarkdown, setIsImportingMarkdown] = useState(false);
   // The same editor as state, for what is drawn from the document.
   const [liveEditor, setLiveEditor] = useState<TiptapEditor | null>(null);
   const editorContentRef = useRef(editorContent);
@@ -212,57 +211,55 @@ export function PostEditor({
     [lockSlug],
   );
 
-  const applyImportedMarkdown = useCallback(
-    (fileName: string, parsed: ImportedMarkdownPost) => {
-      const editor = editorRef.current;
-      if (!editor || editor.isDestroyed) return;
-      editor.commands.setContent(parsed.doc);
-      setContentEpoch((epoch) => epoch + 1);
-      setPost((prev) => ({
-        ...prev,
-        title: !prev.title.trim() && parsed.title ? parsed.title : prev.title,
-        summary:
-          !prev.summary.trim() && parsed.summary
-            ? parsed.summary
-            : prev.summary,
-      }));
-      if (parsed.localImageCount > 0) {
-        toast.info(
-          m.editor_import_markdown_local_images({
-            count: String(parsed.localImageCount),
-          }),
-        );
-      } else {
-        toast.success(m.editor_import_markdown_success({ fileName }));
+  const runMarkdownImport = useCallback(
+    async (files: Array<File>) => {
+      setIsImportingMarkdown(true);
+      try {
+        const result = await importMarkdownWithMedia(files);
+        if (result.error) {
+          showImportError(result.error);
+          return;
+        }
+        const editor = editorRef.current;
+        if (!editor || editor.isDestroyed) return;
+        const { post: imported, unsavedImages } = result.data;
+        editor.commands.setContent(imported.contentJson);
+        setContentEpoch((epoch) => epoch + 1);
+        setPost((prev) => ({
+          ...prev,
+          title: !prev.title.trim() ? imported.title : prev.title,
+          summary:
+            !prev.summary.trim() && imported.summary
+              ? imported.summary
+              : prev.summary,
+        }));
+        if (unsavedImages.length > 0) {
+          showUnsavedImages(unsavedImages);
+        } else {
+          toast.success(
+            m.editor_import_markdown_success({ title: imported.title }),
+          );
+        }
+      } finally {
+        setIsImportingMarkdown(false);
+        void queryClient.invalidateQueries({ queryKey: orpc.media.key() });
       }
     },
-    [],
+    [queryClient],
   );
 
-  const handleMarkdownFileSelected = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
-      if (!file) return;
-      if (!/\.(?:md|markdown)$/i.test(file.name)) {
-        toast.error(m.editor_import_markdown_invalid_type());
-        return;
-      }
-      try {
-        const text = await file.text();
-        const parsed = parseMarkdownFile(text, file.name);
-        const editor = editorRef.current;
-        const hasBody = Boolean(editor && editor.getText().trim().length > 0);
-        if (hasBody) {
-          setPendingImport({ fileName: file.name, parsed });
-        } else {
-          applyImportedMarkdown(file.name, parsed);
-        }
-      } catch {
-        toast.error(m.editor_import_markdown_failed());
+  const handleMarkdownFilesSelected = useCallback(
+    (files: Array<File>) => {
+      if (isImportingMarkdown) return;
+      const editor = editorRef.current;
+      const hasBody = Boolean(editor && editor.getText().trim().length > 0);
+      if (hasBody) {
+        setPendingImportFiles(files);
+      } else {
+        void runMarkdownImport(files);
       }
     },
-    [applyImportedMarkdown],
+    [isImportingMarkdown, runMarkdownImport],
   );
 
   const openHistory = useCallback(async () => {
@@ -314,23 +311,16 @@ export function PostEditor({
       />
 
       <ConfirmationModal
-        isOpen={pendingImport !== null}
-        onClose={() => setPendingImport(null)}
+        isOpen={pendingImportFiles !== null}
+        onClose={() => setPendingImportFiles(null)}
         onConfirm={() => {
-          if (pendingImport) {
-            applyImportedMarkdown(pendingImport.fileName, pendingImport.parsed);
-          }
-          setPendingImport(null);
+          const files = pendingImportFiles;
+          setPendingImportFiles(null);
+          if (files) void runMarkdownImport(files);
         }}
         title={m.editor_import_markdown_replace_title()}
         message={m.editor_import_markdown_replace_desc()}
         confirmLabel={m.editor_import_markdown_replace_confirm()}
-      />
-      <FilePickerInput
-        ref={markdownInputRef}
-        accept=".md,.markdown,text/markdown"
-        aria-label={m.editor_import_markdown()}
-        onChange={(event) => void handleMarkdownFileSelected(event)}
       />
 
       <section
@@ -360,7 +350,8 @@ export function PostEditor({
           infoOpen={infoOpen}
           onOpenInfo={() => setInfoOpen((value) => !value)}
           onOpenHistory={() => void openHistory()}
-          onImportMarkdown={() => markdownInputRef.current?.click()}
+          onImportMarkdown={handleMarkdownFilesSelected}
+          isImportingMarkdown={isImportingMarkdown}
         />
         <PostEditorChangesDialog
           open={changesOpen}

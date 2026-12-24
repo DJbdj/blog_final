@@ -36,10 +36,7 @@
   "posts_end": "You've reached the end",
   "posts_count": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn} post",
         "count=*": "{formattedCountEn} posts"
@@ -62,10 +59,7 @@
   "post_outdated_notice": "This post was last updated on {date}, {days} days ago. Some of it may be out of date.",
   "post_word_count": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "About {formattedCountEn} word",
         "count=*": "About {formattedCountEn} words"
@@ -76,10 +70,7 @@
   "post_uncategorized": "Uncategorized",
   "read_time": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn} minute",
         "count=*": "{formattedCountEn} minutes"
@@ -88,10 +79,7 @@
   ],
   "post_views_count": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn} view",
         "count=*": "{formattedCountEn} views"
@@ -100,10 +88,7 @@
   ],
   "format_date": [
     {
-      "declarations": [
-        "input date",
-        "local formattedDateEn = date: datetime year=numeric month=2-digit day=2-digit"
-      ],
+      "declarations": ["input date", "local formattedDateEn = date: datetime year=numeric month=2-digit day=2-digit"],
       "match": {
         "date=*": "{formattedDateEn}"
       }
@@ -111,10 +96,7 @@
   ],
   "format_datetime": [
     {
-      "declarations": [
-        "input date",
-        "local formattedDateTimeEn = date: datetime year=numeric month=2-digit day=2-digit hour=2-digit minute=2-digit"
-      ],
+      "declarations": ["input date", "local formattedDateTimeEn = date: datetime year=numeric month=2-digit day=2-digit hour=2-digit minute=2-digit"],
       "match": {
         "date=*": "{formattedDateTimeEn}"
       }
@@ -123,10 +105,7 @@
   "time_ago_just_now": "just now",
   "time_ago_minutes": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn}m ago",
         "count=*": "{formattedCountEn}m ago"
@@ -135,10 +114,7 @@
   ],
   "time_ago_hours": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn}h ago",
         "count=*": "{formattedCountEn}h ago"
@@ -147,10 +123,7 @@
   ],
   "time_ago_days": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn}d ago",
         "count=*": "{formattedCountEn}d ago"
@@ -162,9 +135,7 @@
   "search_no_results": "No results found",
   "search_no_results_with_query": [
     {
-      "declarations": [
-        "input query"
-      ],
+      "declarations": ["input query"],
       "match": {
         "query=*": "No posts found matching \"{query}\". Try searching with different keywords."
       }
@@ -184,9 +155,7 @@
   "friend_link_validation_required": "Site name is required",
   "friend_link_validation_too_long": [
     {
-      "declarations": [
-        "input max"
-      ],
+      "declarations": ["input max"],
       "match": {
         "max=*": "Maximum {max} characters"
       }
@@ -258,9 +227,7 @@
   "request_error_rate_limited_title": "Too Many Requests",
   "request_error_rate_limited_desc": [
     {
-      "declarations": [
-        "input seconds"
-      ],
+      "declarations": ["input seconds"],
       "match": {
         "seconds=*": "Please try again in {seconds} seconds."
       }
@@ -385,10 +352,7 @@
   "theme_sidebar_toc_beside": "Right of the article",
   "format_month_day_time": [
     {
-      "declarations": [
-        "input date",
-        "local formattedDateTimeEn = date: datetime month=2-digit day=2-digit hour=2-digit minute=2-digit hour12=true"
-      ],
+      "declarations": ["input date", "local formattedDateTimeEn = date: datetime month=2-digit day=2-digit hour=2-digit minute=2-digit hour12=true"],
       "match": {
         "date=*": "{formattedDateTimeEn}"
       }
@@ -481,10 +445,7 @@
   "admin_comments_handle_all_title": "Mark all as handled?",
   "admin_comments_handle_all_desc": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "This comment will leave the list awaiting reply. The comment itself stays, and no one is notified.",
         "count=*": "These {formattedCountEn} comments will leave the list awaiting reply. The comments themselves stay, and no one is notified."
@@ -493,10 +454,7 @@
   ],
   "admin_comments_handled_all": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "Marked {formattedCountEn} comment as handled",
         "count=*": "Marked {formattedCountEn} comments as handled"
@@ -574,6 +532,36 @@
   "admin_posts_load_failed": "The posts could not be loaded",
   "admin_posts_title": "Posts",
   "admin_posts_create": "New Post",
+  "admin_posts_import": "Import Markdown",
+  "admin_posts_import_file": "Choose a .md file",
+  "admin_posts_import_folder": "Choose a folder with one .md file and its images",
+  "admin_posts_import_done": "Imported \"{title}\" as a draft",
+  "admin_posts_import_open": "Open draft",
+  "admin_posts_import_invalid": "Choose one non-empty .md file with a valid title.",
+  "admin_posts_import_several": "The folder has more than one .md file. Only one post can be imported at a time.",
+  "admin_posts_import_not_utf8": "Import failed: the file is not UTF-8 encoded",
+  "admin_posts_import_not_utf8_desc": "Save the file as UTF-8 in an editor, then import it again.",
+  "admin_posts_import_image_missing": "\"{name}\" is not among the chosen files",
+  "admin_posts_import_image_missing_desc": "To import a post with local images, choose the folder that holds both.",
+  "admin_posts_import_image_failed": "Import failed: \"{name}\" could not be saved to the media library",
+  "admin_posts_import_image_empty": "The file is empty",
+  "admin_posts_import_image_upload_failed": "The upload did not finish. Please try again.",
+  "admin_posts_import_images_not_found": "Import failed: the post shows images the media library doesn't have",
+  "admin_posts_import_links_invalid": "Import failed: the post has links that are not supported",
+  "admin_posts_import_unsaved": [
+    {
+      "declarations": ["input count", "local formattedCountEn = count: number"],
+      "match": {
+        "count=1": "{formattedCountEn} image was not saved to the media library and keeps its original address",
+        "count=*": "{formattedCountEn} images were not saved to the media library and keep their original addresses"
+      }
+    }
+  ],
+  "admin_posts_import_unsaved_image": "{name}: {reason}",
+  "admin_posts_import_unsaved_download": "Could not be downloaded",
+  "admin_posts_import_unsaved_address": "The address is invalid or not public",
+  "admin_posts_import_unsaved_unknown": "Could not be saved",
+  "admin_posts_import_more": "{count} more",
   "admin_posts_creating": "Creating...",
   "admin_posts_search_placeholder": "Search posts",
   "admin_posts_empty_title": "No posts yet",
@@ -626,9 +614,7 @@
   "editor_status_unsaved": "Unsaved",
   "editor_status_saved": [
     {
-      "declarations": [
-        "input time"
-      ],
+      "declarations": ["input time"],
       "match": {
         "time=*": "Saved {time}"
       }
@@ -799,9 +785,7 @@
   "editor_action_slug_set": "URL Slug Set",
   "editor_action_slug_set_desc": [
     {
-      "declarations": [
-        "input slug"
-      ],
+      "declarations": ["input slug"],
       "match": {
         "slug=*": "URL slug set to \"{slug}\""
       }
@@ -1055,13 +1039,7 @@
   "media_delete_one": "Delete \"{name}\"?",
   "media_delete_with_revisions": [
     {
-      "declarations": [
-        "input name",
-        "input posts",
-        "input revisions",
-        "local formattedPostsEn = posts: number",
-        "local formattedRevisionsEn = revisions: number"
-      ],
+      "declarations": ["input name", "input posts", "input revisions", "local formattedPostsEn = posts: number", "local formattedRevisionsEn = revisions: number"],
       "match": {
         "posts=1, revisions=1": "This permanently deletes \"{name}\" and the earlier version of 1 post that uses it. The post's current draft and published page are not affected. This cannot be undone.",
         "posts=1, revisions=*": "This permanently deletes \"{name}\" and the {formattedRevisionsEn} earlier versions of 1 post that use it. The post's current draft and published page are not affected. This cannot be undone.",
@@ -1072,10 +1050,7 @@
   "media_deleted": "Deleted",
   "media_deleted_with_revisions": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "Deleted the image and {formattedCountEn} earlier version",
         "count=*": "Deleted the image and {formattedCountEn} earlier versions"
@@ -1087,6 +1062,9 @@
   "media_replace_success": "Replaced",
   "media_replace_fail": "Replace failed",
   "media_replace_type_changed": "The new file must be the same image type as the original (a PNG can only be replaced by a PNG)",
+  "media_invalid_type_mismatch": "The file's contents aren't a supported image type (JPEG, PNG, WebP, GIF or SVG)",
+  "media_invalid_type_unrecognized": "The link doesn't lead to a supported image type",
+  "media_invalid_empty": "The link returned nothing",
   "media_import_fail": "Couldn't import that image",
   "media_import_success": "Imported",
   "media_import_link": "Import from link",
@@ -1105,9 +1083,7 @@
   "media_validation_file_invalid_type": "Only image files are supported",
   "media_upload_fail": [
     {
-      "declarations": [
-        "input name"
-      ],
+      "declarations": ["input name"],
       "match": {
         "name=*": "Upload failed: {name}"
       }
@@ -1291,9 +1267,7 @@
   "settings_social_custom_icon_upload": "Upload Icon",
   "settings_site_validation_too_long": [
     {
-      "declarations": [
-        "input max"
-      ],
+      "declarations": ["input max"],
       "match": {
         "max=*": "Maximum {max} characters"
       }
@@ -1376,10 +1350,7 @@
   "agent_skill_pair_waiting": "Waiting for the agent to connect",
   "agent_skill_pair_valid_until": [
     {
-      "declarations": [
-        "input time",
-        "local formattedTimeEn = time: datetime hour=2-digit minute=2-digit"
-      ],
+      "declarations": ["input time", "local formattedTimeEn = time: datetime hour=2-digit minute=2-digit"],
       "match": {
         "time=*": "Valid until {formattedTimeEn}"
       }
@@ -1739,10 +1710,7 @@
   "dashboard_stat_posts": "Posts",
   "dashboard_stat_drafts": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn} draft",
         "count=*": "{formattedCountEn} drafts"
@@ -1753,10 +1721,7 @@
   "dashboard_stat_comments": "Comments",
   "dashboard_stat_comments_recent": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "+{formattedCountEn} in the last 7 days",
         "count=*": "+{formattedCountEn} in the last 7 days"
@@ -1766,10 +1731,7 @@
   "dashboard_stat_friend_links": "Friend links",
   "dashboard_stat_friend_links_pending": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountEn = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountEn = count: number"],
       "match": {
         "count=1": "{formattedCountEn} awaiting review",
         "count=*": "{formattedCountEn} awaiting review"
@@ -1809,11 +1771,7 @@
   "zlu_notice_title": "Announcement",
   "zlu_notice_default": "Notes on engineering, learning, and technical practice.",
   "zlu_popular_posts_title": "Popular Posts",
-  "editor_import_markdown": "Import Markdown",
-  "editor_import_markdown_success": "Imported {fileName}",
-  "editor_import_markdown_local_images": "Markdown imported. {count} local image reference(s) were kept as text—upload them via Media Library.",
-  "editor_import_markdown_invalid_type": "Please select a .md or .markdown file",
-  "editor_import_markdown_failed": "Failed to import Markdown",
+  "editor_import_markdown_success": "Imported \"{title}\"",
   "editor_import_markdown_replace_title": "Replace current content?",
   "editor_import_markdown_replace_desc": "Importing this Markdown file will replace the current body in the editor.",
   "editor_import_markdown_replace_confirm": "Replace"

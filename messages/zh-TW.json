@@ -36,10 +36,7 @@
   "posts_end": "到底啦",
   "posts_count": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 篇文章"
       }
@@ -61,10 +58,7 @@
   "post_outdated_notice": "本文最後更新於 {date}，距今已有 {days} 天，文中部分資訊可能已經過時。",
   "post_word_count": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "約 {formattedCountZh} 字"
       }
@@ -74,10 +68,7 @@
   "post_uncategorized": "未分類",
   "read_time": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 分鐘"
       }
@@ -85,10 +76,7 @@
   ],
   "post_views_count": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 次瀏覽"
       }
@@ -96,10 +84,7 @@
   ],
   "format_date": [
     {
-      "declarations": [
-        "input date",
-        "local formattedDateZh = date: datetime year=numeric month=long day=numeric"
-      ],
+      "declarations": ["input date", "local formattedDateZh = date: datetime year=numeric month=long day=numeric"],
       "match": {
         "date=*": "{formattedDateZh}"
       }
@@ -107,10 +92,7 @@
   ],
   "format_datetime": [
     {
-      "declarations": [
-        "input date",
-        "local formattedDateZh = date: datetime year=numeric month=long day=numeric hour=2-digit minute=2-digit hour12=false"
-      ],
+      "declarations": ["input date", "local formattedDateZh = date: datetime year=numeric month=long day=numeric hour=2-digit minute=2-digit hour12=false"],
       "match": {
         "date=*": "{formattedDateZh}"
       }
@@ -119,10 +101,7 @@
   "time_ago_just_now": "剛剛",
   "time_ago_minutes": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 分鐘前"
       }
@@ -130,10 +109,7 @@
   ],
   "time_ago_hours": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 小時前"
       }
@@ -141,10 +117,7 @@
   ],
   "time_ago_days": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 天前"
       }
@@ -155,9 +128,7 @@
   "search_no_results": "未找到相關文章",
   "search_no_results_with_query": [
     {
-      "declarations": [
-        "input query"
-      ],
+      "declarations": ["input query"],
       "match": {
         "query=*": "未找到關於 \"{query}\" 的相關內容，請嘗試其他關鍵詞。"
       }
@@ -177,9 +148,7 @@
   "friend_link_validation_required": "站點名稱不能為空",
   "friend_link_validation_too_long": [
     {
-      "declarations": [
-        "input max"
-      ],
+      "declarations": ["input max"],
       "match": {
         "max=*": "最長{max}字"
       }
@@ -251,9 +220,7 @@
   "request_error_rate_limited_title": "請求過於頻繁",
   "request_error_rate_limited_desc": [
     {
-      "declarations": [
-        "input seconds"
-      ],
+      "declarations": ["input seconds"],
       "match": {
         "seconds=*": "請 {seconds} 秒後重試。"
       }
@@ -378,10 +345,7 @@
   "theme_sidebar_toc_beside": "正文右側",
   "format_month_day_time": [
     {
-      "declarations": [
-        "input date",
-        "local formattedDateTimeZh = date: datetime month=2-digit day=2-digit hour=2-digit minute=2-digit hour12=false"
-      ],
+      "declarations": ["input date", "local formattedDateTimeZh = date: datetime month=2-digit day=2-digit hour=2-digit minute=2-digit hour12=false"],
       "match": {
         "date=*": "{formattedDateTimeZh}"
       }
@@ -474,10 +438,7 @@
   "admin_comments_handle_all_title": "確定全部標記為已處理？",
   "admin_comments_handle_all_desc": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "這 {formattedCountZh} 則留言將會移出待回覆列表。留言本身不受影響，也不會通知留言者。"
       }
@@ -485,10 +446,7 @@
   ],
   "admin_comments_handled_all": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "已將 {formattedCountZh} 則留言標記為已處理"
       }
@@ -565,6 +523,28 @@
   "admin_posts_load_failed": "文章載入失敗",
   "admin_posts_title": "文章管理",
   "admin_posts_create": "新建文章",
+  "admin_posts_import": "匯入 Markdown",
+  "admin_posts_import_file": "選擇 .md 檔案",
+  "admin_posts_import_folder": "選擇包含一篇 .md 文章及其圖片的資料夾",
+  "admin_posts_import_done": "已將「{title}」匯入為草稿",
+  "admin_posts_import_open": "開啟草稿",
+  "admin_posts_import_invalid": "請選擇一篇內容非空、標題有效的 .md 文章。",
+  "admin_posts_import_several": "所選資料夾中有多個 .md 檔案，每次只能匯入一篇文章。",
+  "admin_posts_import_not_utf8": "匯入失敗：檔案不是 UTF-8 編碼",
+  "admin_posts_import_not_utf8_desc": "請在編輯器中將檔案另存為 UTF-8 編碼，再重新匯入。",
+  "admin_posts_import_image_missing": "所選檔案中沒有圖片「{name}」",
+  "admin_posts_import_image_missing_desc": "匯入含本地圖片的文章時，請選擇包含文章與圖片的資料夾。",
+  "admin_posts_import_image_failed": "匯入失敗：圖片「{name}」無法存入媒體庫",
+  "admin_posts_import_image_empty": "檔案內容為空",
+  "admin_posts_import_image_upload_failed": "上傳未完成，請重試。",
+  "admin_posts_import_images_not_found": "匯入失敗：媒體庫中沒有正文引用的圖片",
+  "admin_posts_import_links_invalid": "匯入失敗：正文含有不支援的連結",
+  "admin_posts_import_unsaved": "{count} 張圖片未存入媒體庫，正文保留其原位址",
+  "admin_posts_import_unsaved_image": "「{name}」：{reason}",
+  "admin_posts_import_unsaved_download": "無法下載",
+  "admin_posts_import_unsaved_address": "位址無效，或不是公網位址",
+  "admin_posts_import_unsaved_unknown": "儲存失敗",
+  "admin_posts_import_more": "另有 {count} 項",
   "admin_posts_creating": "建立中...",
   "admin_posts_search_placeholder": "搜尋文章...",
   "admin_posts_empty_title": "還沒有文章",
@@ -617,9 +597,7 @@
   "editor_status_unsaved": "未儲存",
   "editor_status_saved": [
     {
-      "declarations": [
-        "input time"
-      ],
+      "declarations": ["input time"],
       "match": {
         "time=*": "已儲存 {time}"
       }
@@ -790,9 +768,7 @@
   "editor_action_slug_set": "URL slug 已設定",
   "editor_action_slug_set_desc": [
     {
-      "declarations": [
-        "input slug"
-      ],
+      "declarations": ["input slug"],
       "match": {
         "slug=*": "URL slug 已設定為 \"{slug}\""
       }
@@ -1052,6 +1028,9 @@
   "media_replace_success": "已替換",
   "media_replace_fail": "替換失敗",
   "media_replace_type_changed": "替換檔案須與原圖格式相同（例如 PNG 只能替換為 PNG）",
+  "media_invalid_type_mismatch": "檔案內容不是支援的圖片格式（JPEG、PNG、WebP、GIF、SVG）",
+  "media_invalid_type_unrecognized": "連結內容不是支援的圖片格式",
+  "media_invalid_empty": "連結沒有回傳內容",
   "media_import_fail": "無法匯入這張圖片",
   "media_import_success": "已匯入",
   "media_import_link": "從連結匯入",
@@ -1070,9 +1049,7 @@
   "media_validation_file_invalid_type": "僅支持上傳圖片文件",
   "media_upload_fail": [
     {
-      "declarations": [
-        "input name"
-      ],
+      "declarations": ["input name"],
       "match": {
         "name=*": "上傳失敗: {name}"
       }
@@ -1256,9 +1233,7 @@
   "settings_social_custom_icon_upload": "上傳圖示",
   "settings_site_validation_too_long": [
     {
-      "declarations": [
-        "input max"
-      ],
+      "declarations": ["input max"],
       "match": {
         "max=*": "最長{max}字"
       }
@@ -1341,10 +1316,7 @@
   "agent_skill_pair_waiting": "等待 agent 連線",
   "agent_skill_pair_valid_until": [
     {
-      "declarations": [
-        "input time",
-        "local formattedTimeZh = time: datetime hour=2-digit minute=2-digit hour12=false"
-      ],
+      "declarations": ["input time", "local formattedTimeZh = time: datetime hour=2-digit minute=2-digit hour12=false"],
       "match": {
         "time=*": "有效至 {formattedTimeZh}"
       }
@@ -1704,10 +1676,7 @@
   "dashboard_stat_posts": "文章",
   "dashboard_stat_drafts": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 篇草稿"
       }
@@ -1717,10 +1686,7 @@
   "dashboard_stat_comments": "留言",
   "dashboard_stat_comments_recent": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "近 7 天 +{formattedCountZh}"
       }
@@ -1729,10 +1695,7 @@
   "dashboard_stat_friend_links": "友站連結",
   "dashboard_stat_friend_links_pending": [
     {
-      "declarations": [
-        "input count",
-        "local formattedCountZh = count: number"
-      ],
+      "declarations": ["input count", "local formattedCountZh = count: number"],
       "match": {
         "count=*": "{formattedCountZh} 筆待審核"
       }
@@ -1771,11 +1734,7 @@
   "zlu_notice_title": "公告",
   "zlu_notice_default": "記錄學習心得與技術實踐。",
   "zlu_popular_posts_title": "熱門文章",
-  "editor_import_markdown": "匯入 Markdown",
-  "editor_import_markdown_success": "已匯入 {fileName}",
-  "editor_import_markdown_local_images": "已匯入 Markdown，其中 {count} 張本地路徑圖片保留為文字，請透過媒體庫上傳。",
-  "editor_import_markdown_invalid_type": "請選擇 .md 或 .markdown 檔案",
-  "editor_import_markdown_failed": "匯入 Markdown 失敗",
+  "editor_import_markdown_success": "已匯入「{title}」",
   "editor_import_markdown_replace_title": "取代目前正文？",
   "editor_import_markdown_replace_desc": "匯入 Markdown 將覆蓋編輯器中的現有正文內容，此操作可透過復原恢復。",
   "editor_import_markdown_replace_confirm": "確認取代"

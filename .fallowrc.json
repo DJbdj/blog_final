@@ -48,6 +48,8 @@
     ".tanstack/**",
     ".output/**",
     ".cache/**",
-    ".cloudflare/**"
+    ".cloudflare/**",
+    "design/**",
+    "src_personal/**"
   ]
 }
