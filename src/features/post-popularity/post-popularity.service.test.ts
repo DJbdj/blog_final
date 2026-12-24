@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PostItem } from "@/features/posts/schema/posts.schema";
+import { UmamiApiError } from "./data/umami-api";
 import { createPostPopularityService } from "./service/post-popularity.service";
 
 describe("post popularity service", () => {
@@ -324,5 +325,87 @@ describe("post popularity service", () => {
       ),
     ).resolves.toEqual([]);
     expect(getPopularPosts).not.toHaveBeenCalled();
+  });
+
+  it("falls back to local D1 views when Umami Cloud blocks API access on the free plan", async () => {
+    const writeSnapshot = vi.fn(async () => undefined);
+    const writeStatus = vi.fn(async () => undefined);
+    const invalidate = vi.fn(async () => undefined);
+    const consoleWarn = vi
+      .spyOn(console, "warn")
+      .mockImplementation(() => undefined);
+
+    const service = createPostPopularityService({
+      now: () => new Date("2026-12-23T12:00:00.000Z"),
+      resolveConfig: vi.fn(() => ({
+        auth: "api-key" as const,
+        apiUrl: "https://api.umami.is/v1",
+        websiteId: "website-id",
+        apiKey: "hobby-cloud-key",
+      })),
+      getPathMetrics: vi.fn(async () => {
+        throw new UmamiApiError(
+          "Umami metrics request",
+          403,
+          "Forbidden",
+          '{"error":{"message":"API access requires an active subscription.","code":"forbidden","status":403}}',
+        );
+      }),
+      getDailyViews: vi.fn(async () => []),
+      listPublishedPosts: vi.fn(async () => [
+        {
+          postId: 10,
+          publicSlug: "hello-world",
+          publishedAt: Date.parse("2026-10-01T00:00:00.000Z"),
+        },
+      ]),
+      readSnapshot: vi.fn(async () => null),
+      writeSnapshot,
+      readStatus: vi.fn(async () => ({
+        lastAttemptAt: Date.parse("2026-12-22T00:15:00.000Z"),
+        lastSuccessAt: null,
+        lastError:
+          'Umami metrics request failed: 403 Forbidden - {"error":{"message":"API access requires an active subscription.","code":"forbidden","status":403}}',
+        windowStart: null,
+        windowEnd: null,
+      })),
+      writeStatus,
+      invalidate,
+      getPopularPosts: vi.fn(async () => []),
+      local: {
+        recordLocalPageview: vi.fn(async () => ({ postId: 10 })),
+        listLocalPostDailySums: vi.fn(async () => [{ postId: 10, views: 25 }]),
+        listLocalSiteDailyViews: vi.fn(async () => [
+          { dayUtc: Date.parse("2026-12-23T00:00:00.000Z"), views: 30 },
+        ]),
+        listLocalPostTotalViews: vi.fn(async () => [{ postId: 10, views: 90 }]),
+        pruneLocalDailyViewsBefore: vi.fn(async () => undefined),
+      },
+    });
+
+    const result = await service.sync({
+      env: {},
+      db: {},
+      executionCtx: {},
+    } as DbContext & { executionCtx: ExecutionContext });
+
+    expect(result.error).toBeNull();
+    expect(result.data?.lastError).toBeNull();
+    expect(writeSnapshot).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        entries: [{ postId: 10, score: 25 }],
+        totals: [{ postId: 10, views: 90 }],
+      }),
+    );
+    expect(writeStatus).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        lastError: null,
+        lastSuccessAt: Date.parse("2026-12-23T12:00:00.000Z"),
+      }),
+    );
+    expect(invalidate).toHaveBeenCalledOnce();
+    consoleWarn.mockRestore();
   });
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { createUmamiClient, resolveUmamiApiConfig } from "./data/umami-api";
+import {
+  createUmamiClient,
+  isUmamiSubscriptionRequiredError,
+  resolvePopularitySourceConfig,
+  resolveUmamiApiConfig,
+  UmamiApiError,
+} from "./data/umami-api";
 
 describe("Umami API configuration", () => {
   const ID = { UMAMI_WEBSITE_ID: "website-id" };
@@ -129,6 +135,56 @@ describe("Umami API configuration", () => {
         UMAMI_PASSWORD: "secret",
       }),
     ).toThrow(/UMAMI_API_KEY.*UMAMI_USERNAME/);
+  });
+
+  it("falls back to local popularity collection when Umami tracking is set without REST API credentials", () => {
+    expect(
+      resolvePopularitySourceConfig({
+        UMAMI_WEBSITE_ID: "website-id",
+        UMAMI_SRC: "https://cloud.umami.is",
+      }),
+    ).toEqual({
+      mode: "local",
+      websiteId: "website-id",
+    });
+
+    expect(
+      resolvePopularitySourceConfig({
+        UMAMI_WEBSITE_ID: "website-id",
+        UMAMI_SRC: "https://cloud.umami.is",
+        UMAMI_API_KEY: "cloud-key",
+      }),
+    ).toEqual({
+      mode: "umami",
+      umami: {
+        auth: "api-key",
+        apiUrl: "https://api.umami.is/v1",
+        websiteId: "website-id",
+        apiKey: "cloud-key",
+      },
+    });
+
+    expect(() => resolvePopularitySourceConfig({})).toThrow(
+      /Umami API credentials are not configured/,
+    );
+  });
+
+  it("identifies Umami Cloud subscription-gated 403 responses", () => {
+    const subscriptionError = new UmamiApiError(
+      "Umami metrics request",
+      403,
+      "Forbidden",
+      '{"error":{"message":"API access requires an active subscription.","code":"forbidden","status":403}}',
+    );
+    expect(isUmamiSubscriptionRequiredError(subscriptionError)).toBe(true);
+    expect(
+      isUmamiSubscriptionRequiredError(new Error(subscriptionError.message)),
+    ).toBe(true);
+    expect(
+      isUmamiSubscriptionRequiredError(
+        new UmamiApiError("Umami metrics request", 401, "Unauthorized", "nope"),
+      ),
+    ).toBe(false);
   });
 });
 

@@ -17,8 +17,10 @@ ENVIRONMENT=dev
 # 客户端埋点还需要构建时变量 VITE_UMAMI_WEBSITE_ID，website id 两边填同一个。
 # UMAMI_WEBSITE_ID=your-umami-website-id
 # UMAMI_SRC=https://cloud.umami.is
-# 文章热度同步：Umami Cloud 和 3.4.0 及以上的自托管 Umami 都用 API Key
-# （自托管的在 Umami 的 Settings → API keys 中创建）。
+# 文章热度同步：Umami Cloud 免费版（Hobby）不支持调用统计 API，无需填写 UMAMI_API_KEY，
+# 博客会通过 /api/send 代理在本地聚合近 30 天与历史总浏览量。
+# Umami Cloud 付费版（Pro 及以上）与 3.4.0 及以上的自托管 Umami 可填写 API Key
+# （自托管实例在 Umami 的 Settings → API keys 中创建）。
 # UMAMI_API_KEY=your-umami-api-key
 # 3.4.0 之前的自托管 Umami 用账号密码，不要和 API Key 同时配。
 # UMAMI_USERNAME=your-umami-username

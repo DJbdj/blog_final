@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PostPopularitySnapshotSchema } from "./post-popularity.schema";
 import {
+  buildLocalPostPopularitySnapshot,
   buildPostPopularitySnapshot,
   getPostPopularityWindow,
   isPostPopularitySnapshotUsable,
   isPostPopularityUnchanged,
   postSlugFromPath,
+  withArchiveMetrics,
   withViewCounts,
 } from "./post-popularity";
 
@@ -141,6 +143,52 @@ describe("post popularity", () => {
       withViewCounts([{ id: 1 }], snapshot, now + 8 * 24 * 60 * 60 * 1000),
     ).toEqual([{ id: 1 }]);
   });
+
+  it("builds local snapshots and attaches recent and all-time archive metrics", () => {
+    const now = Date.parse("2026-08-23T12:00:00.000Z");
+    const snapshot = buildLocalPostPopularitySnapshot({
+      postDailySums: [{ postId: 1, views: 15 }],
+      postTotals: [
+        { postId: 1, views: 120 },
+        { postId: 2, views: 45 },
+      ],
+      posts: [
+        {
+          postId: 1,
+          publicSlug: "alpha",
+          publishedAt: Date.parse("2026-08-01T00:00:00.000Z"),
+        },
+        {
+          postId: 2,
+          publicSlug: "beta",
+          publishedAt: Date.parse("2026-08-02T00:00:00.000Z"),
+        },
+      ],
+      window: {
+        startAt: Date.parse("2026-07-25T00:00:00.000Z"),
+        endAt: Date.parse("2026-08-23T23:59:59.999Z"),
+      },
+      syncedAt: Date.parse("2026-08-23T00:15:00.000Z"),
+    });
+
+    expect(snapshot.entries).toEqual([{ postId: 1, score: 15 }]);
+    expect(snapshot.totals).toEqual([
+      { postId: 1, views: 120 },
+      { postId: 2, views: 45 },
+    ]);
+
+    expect(
+      withArchiveMetrics([{ id: 1 }, { id: 2 }, { id: 3 }], snapshot, now),
+    ).toEqual([
+      { id: 1, recentViews: 15, totalViews: 120 },
+      { id: 2, recentViews: 0, totalViews: 45 },
+      { id: 3, recentViews: 0, totalViews: 0 },
+    ]);
+
+    expect(
+      withArchiveMetrics([{ id: 1 }], snapshot, now + 8 * 24 * 60 * 60 * 1000),
+    ).toEqual([{ id: 1 }]);
+  });
 });
 
 describe("isPostPopularityUnchanged", () => {
@@ -203,6 +251,13 @@ describe("isPostPopularityUnchanged", () => {
       isPostPopularityUnchanged(
         previous,
         snapshot([{ postId: 2, score: 12 }]),
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isPostPopularityUnchanged(
+        { ...previous, totals: [{ postId: 2, views: 20 }] },
+        { ...previous, totals: [{ postId: 2, views: 21 }] },
         now,
       ),
     ).toBe(false);

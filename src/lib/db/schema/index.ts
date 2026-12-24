@@ -6,5 +6,6 @@ export * from "./media.table";
 export * from "./moments.table";
 export * from "./pairing-codes.table";
 export * from "./post-revisions.table";
+export * from "./post-views.table";
 export * from "./posts.table";
 export * from "./search.table";

@@ -126,7 +126,12 @@ const archive = publicProcedure
     tags: ["Posts"],
   })
   .output(z.array(ArchivePostItemSchema))
-  .handler(({ context }) => PostService.getArchivePosts(context));
+  .handler(async ({ context }) =>
+    postPopularityService.attachArchiveMetrics(
+      context,
+      await PostService.getArchivePosts(context),
+    ),
+  );
 
 export default {
   list,

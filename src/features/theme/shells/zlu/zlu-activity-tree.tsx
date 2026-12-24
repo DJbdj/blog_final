@@ -55,9 +55,10 @@ export type ArchiveMetricsSource =
   | ((post: ArchivePostItem) => Partial<ArchiveNodeMetrics> | undefined);
 
 /**
- * Uniform baseline metrics used until Umami analytics is formally connected:
- * maps every node without real data to the calm `"cool"` sky-blue tier and the
- * standard 40px node diameter without fabricating differences across posts.
+ * Uniform baseline metrics used when analytics is unconfigured or no popularity
+ * snapshot is available yet: maps every node without real data to the calm
+ * `"cool"` sky-blue tier and the standard 40px node diameter without
+ * fabricating differences across posts.
  */
 export const DEFAULT_ARCHIVE_NODE_METRICS: Readonly<ArchiveNodeMetrics> = {
   recentViews: 20,

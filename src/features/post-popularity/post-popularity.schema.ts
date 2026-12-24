@@ -5,6 +5,11 @@ const PostPopularityEntrySchema = z.object({
   score: z.number().int().positive(),
 });
 
+const PostPopularityTotalViewsSchema = z.object({
+  postId: z.number().int().positive(),
+  views: z.number().int().positive(),
+});
+
 const PostPopularityDailyViewsSchema = z.object({
   /** UTC midnight of the day, in milliseconds. */
   day: z.number().int().nonnegative(),
@@ -13,6 +18,11 @@ const PostPopularityDailyViewsSchema = z.object({
 
 export const PostPopularitySnapshotSchema = z.object({
   entries: z.array(PostPopularityEntrySchema),
+  /**
+   * Cumulative all-time views per published Post, sorted descending; absent in
+   * snapshots written before historical totals were tracked.
+   */
+  totals: z.array(PostPopularityTotalViewsSchema).optional(),
   windowStart: z.number().int().nonnegative(),
   windowEnd: z.number().int().nonnegative(),
   syncedAt: z.number().int().nonnegative(),

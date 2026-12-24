@@ -65,6 +65,16 @@ export type UmamiApiConfig =
       password: string;
     };
 
+export type PopularitySourceConfig =
+  | {
+      mode: "umami";
+      umami: UmamiApiConfig;
+    }
+  | {
+      mode: "local";
+      websiteId?: string;
+    };
+
 type UmamiEnv = Partial<
   Pick<
     ServerEnv,
@@ -150,6 +160,40 @@ export function resolveUmamiApiConfig(env: UmamiEnv): UmamiApiConfig {
   throw new Error("Umami API credentials are not configured");
 }
 
+/**
+ * Resolves how popularity is collected: through Umami's REST API when API
+ * credentials are set, or through local `/api/send` aggregation when Umami
+ * tracking (`UMAMI_SRC` / `UMAMI_WEBSITE_ID`) is connected without REST API
+ * credentials (for example on Umami Cloud's free Hobby plan).
+ */
+export function resolvePopularitySourceConfig(
+  env: UmamiEnv,
+): PopularitySourceConfig {
+  const hasApiCredentials = Boolean(
+    env.UMAMI_API_KEY?.trim() ||
+    env.UMAMI_USERNAME?.trim() ||
+    env.UMAMI_PASSWORD?.trim(),
+  );
+
+  if (hasApiCredentials) {
+    return {
+      mode: "umami",
+      umami: resolveUmamiApiConfig(env),
+    };
+  }
+
+  const websiteId = env.UMAMI_WEBSITE_ID?.trim();
+  const serviceUrl = env.UMAMI_SRC?.trim();
+  if (websiteId || serviceUrl) {
+    return {
+      mode: "local",
+      websiteId: websiteId || undefined,
+    };
+  }
+
+  throw new Error("Umami API credentials are not configured");
+}
+
 function utcDayStart(timestamp: number): number {
   return Math.floor(timestamp / DAY_MS) * DAY_MS;
 }
@@ -188,16 +232,52 @@ function fillDailyViews(
   return daily;
 }
 
+export class UmamiApiError extends Error {
+  readonly status: number;
+  readonly body: string;
+
+  constructor(
+    operation: string,
+    status: number,
+    statusText: string,
+    body: string,
+  ) {
+    super(
+      `${operation} failed: ${status} ${statusText}${body ? ` - ${body.slice(0, 300)}` : ""}`,
+    );
+    this.name = "UmamiApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+/**
+ * Whether an Umami Cloud request failed specifically because the account is on
+ * the free Hobby tier (`403 - "API access requires an active subscription."`).
+ */
+export function isUmamiSubscriptionRequiredError(error: unknown): boolean {
+  if (error instanceof UmamiApiError) {
+    return error.status === 403 && /active subscription/i.test(error.body);
+  }
+  if (error instanceof Error) {
+    return /\b403\b[\s\S]*active subscription/i.test(error.message);
+  }
+  return false;
+}
+
 async function assertOk(response: Response, operation: string) {
   if (response.ok) return;
   const body = await response.text().catch(() => "");
-  throw new Error(
-    `${operation} failed: ${response.status} ${response.statusText}${body ? ` - ${body.slice(0, 300)}` : ""}`,
+  throw new UmamiApiError(
+    operation,
+    response.status,
+    response.statusText,
+    body,
   );
 }
 
 export function createUmamiClient({
-  fetcher = fetch,
+  fetcher = (...args) => fetch(...args),
   pageSize = DEFAULT_PAGE_SIZE,
 }: {
   fetcher?: typeof fetch;
