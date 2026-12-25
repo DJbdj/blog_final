@@ -5,12 +5,10 @@ import {
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { siteConfigQuery, siteDomainQuery } from "@/features/config/queries";
-import {
-  POSTS_PER_PAGE,
-  PostsPage,
-} from "@/features/posts/components/posts-page";
+import { PostsPage } from "@/features/posts/components/posts-page";
 import { PostsFilterNotFound } from "@/features/posts/components/posts-filter-not-found";
 import { PostsPageSkeleton } from "@/features/posts/components/posts-page-skeleton";
+import { POSTS_PER_PAGE } from "@/features/posts/posts.constants";
 import { categoriesQueryOptions } from "@/features/categories/queries";
 import { postsInfiniteQueryOptions } from "@/features/posts/queries";
 import {

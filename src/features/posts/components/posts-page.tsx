@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { POSTS_PER_PAGE } from "@/features/posts/posts.constants";
 import type { PostItem } from "@/features/posts/schema/posts.schema";
 import type { TagWithCount } from "@/features/tags/tags.schema";
 import { m } from "@/paraglide/messages";
 import { ArchivePanel } from "./archive/archive-panel";
 import { ArchivePostSkeleton } from "./archive/archive-post";
 
-export const POSTS_PER_PAGE = 24;
+export { POSTS_PER_PAGE };
 
 interface PostsPageProps {
   posts: Array<PostItem>;

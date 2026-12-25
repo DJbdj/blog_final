@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/empty-state";
+import { POPULAR_POSTS_LIMIT } from "@/features/posts/posts.constants";
 import type {
   ArchivePostItem,
   PostItem,
@@ -15,7 +16,7 @@ import { AiDailySection } from "./ai-daily-section";
 import { HomePagination } from "./home-pagination";
 import { PostCard } from "./post-card";
 
-export const POPULAR_POSTS_LIMIT = 3;
+export { POPULAR_POSTS_LIMIT };
 
 interface HomePageProps {
   posts: Array<PostItem>;

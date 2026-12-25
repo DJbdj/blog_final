@@ -5,6 +5,12 @@
 /** Posts on a page of the Home list. */
 export const HOME_POSTS_PER_PAGE = 8;
 
+/** Popular Posts fetched for the Home list badge comparison. */
+export const POPULAR_POSTS_LIMIT = 3;
+
+/** Posts per cursor batch on the public `/posts` archive page. */
+export const POSTS_PER_PAGE = 24;
+
 /** What the Posts list can be sorted by; the Admin's list takes some of them. */
 export const POST_SORT_KEYS = [
   "publishedAt",

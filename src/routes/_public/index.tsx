@@ -7,11 +7,9 @@ import { useMemo } from "react";
 import { getHomeBackgroundPreloadImages } from "@/components/layout/preload-images";
 import { siteDomainQuery } from "@/features/config/queries";
 import { latestMomentsQuery } from "@/features/moments/queries";
-import {
-  HomePage,
-  POPULAR_POSTS_LIMIT,
-} from "@/features/posts/components/home-page";
+import { HomePage } from "@/features/posts/components/home-page";
 import { HomePageSkeleton } from "@/features/posts/components/home-page-skeleton";
+import { POPULAR_POSTS_LIMIT } from "@/features/posts/posts.constants";
 import {
   aiDailyPostsInfiniteQuery,
   archivePostsQuery,
