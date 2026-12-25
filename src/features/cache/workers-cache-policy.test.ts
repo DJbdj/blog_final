@@ -59,6 +59,18 @@ describe("workersCacheKey", () => {
     expect(workersCacheKey("https://blog.example/search?q=kv")).toBe("/search");
   });
 
+  it("normalises the tools page key for default and unknown tool parameters", () => {
+    expect(workersCacheKey("https://blog.example/tools?utm_source=x")).toBe(
+      "/tools",
+    );
+    expect(workersCacheKey("https://blog.example/tools?tool=sql-words")).toBe(
+      "/tools",
+    );
+    expect(workersCacheKey("https://blog.example/tools?tool=unknown")).toBe(
+      "/tools",
+    );
+  });
+
   it("keeps image transform query so variants do not share a cache entry", () => {
     expect(
       workersCacheKey(
@@ -201,6 +213,13 @@ describe("workersCachePolicy", () => {
     expect(workersCachePolicy("/friend-links")).toEqual({
       cache: "public",
       tags: ["html", "friend-links"],
+    });
+  });
+
+  it("tags the tools page with html so theme and navigation changes purge it", () => {
+    expect(workersCachePolicy("/tools")).toEqual({
+      cache: "public",
+      tags: ["html"],
     });
   });
 
@@ -403,6 +422,7 @@ describe("purgeOptionsFor", () => {
       "/moments/7",
       "/posts",
       "/post/hello",
+      "/tools",
       "/friend-links",
       "/search",
     ]) {

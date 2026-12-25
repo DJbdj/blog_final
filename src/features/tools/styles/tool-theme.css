@@ -1,0 +1,55 @@
+/*
+ * Unified Tool Theme Contract (--tool-*):
+ * Maps the active Theme's --theme-* and --fuwari-* tokens into stable semantic
+ * variables consumed by native React tools and bridged into embedded HTML tools.
+ */
+.tool-surface-root {
+  --tool-bg: var(--theme-ground);
+  --tool-surface: var(--theme-surface);
+  --tool-raised: var(--theme-raised);
+  --tool-code-bg: var(--theme-code-bg);
+  --tool-accent: var(--theme-accent);
+  --tool-solid-bg: var(--theme-solid-bg);
+  --tool-solid-bg-hover: var(--theme-solid-bg-hover);
+  --tool-tonal-bg: var(--theme-tonal-bg);
+  --tool-tonal-bg-hover: var(--theme-tonal-bg-hover);
+  --tool-tonal-bg-active: var(--theme-tonal-bg-active);
+  --tool-tonal-fg: var(--theme-tonal-fg);
+  --tool-hover-bg: var(--theme-plain-bg-hover);
+  --tool-active-bg: var(--theme-plain-bg-active);
+  --tool-fg: var(--fuwari-fg);
+  --tool-fg-muted: var(--fuwari-fg-75);
+  --tool-fg-subtle: var(--fuwari-fg-50);
+  --tool-fg-faint: var(--fuwari-fg-30);
+  --tool-border: var(
+    --theme-rule,
+    color-mix(in srgb, var(--fuwari-fg-50) 20%, transparent)
+  );
+  --tool-border-soft: color-mix(in srgb, var(--fuwari-fg-50) 12%, transparent);
+  --tool-radius: var(--theme-card-radius, 1rem);
+  --tool-control-radius: var(--theme-button-radius, 0.625rem);
+  --tool-chip-radius: var(--theme-chip-radius, 0.5rem);
+  --tool-heading-font: var(--theme-heading-font, var(--font-sans));
+  --tool-body-font: var(--font-sans);
+  --tool-mono-font: var(--font-mono);
+  --tool-success-fg: var(--fuwari-success-fg);
+  --tool-success-bg: var(--fuwari-success-bg);
+  --tool-warning-fg: var(--fuwari-warning-fg);
+  --tool-warning-bg: var(--fuwari-warning-bg);
+  --tool-danger-fg: var(--fuwari-danger-fg);
+  --tool-danger-bg: var(--fuwari-danger-bg);
+}
+
+.tool-workspace-frame {
+  container: tool / inline-size;
+  min-width: 0;
+}
+
+.tool-html-iframe {
+  display: block;
+  width: 100%;
+  min-height: 640px;
+  border: 1px solid var(--tool-border);
+  border-radius: calc(var(--tool-radius) * 0.85);
+  background: var(--tool-surface);
+}

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { AI_DAILY_TAG_NAME } from "@/features/posts/posts.constants";
+import { AI_DAILY_CATEGORY_NAME } from "@/features/posts/posts.constants";
 import type { PostItem } from "@/features/posts/schema/posts.schema";
 import { isThemeId, type ThemeId } from "./theme-ids";
 
@@ -26,13 +26,13 @@ export type AiDailyPageScope = "first" | "all";
 /**
  * Props passed to either the shared `AiDailySection` view or a Theme's custom
  * `Component` override (`Theme.aiDaily.Component`), so any Theme can provide a
- * bespoke layout while reusing the `"AI日报"` data query and daily
+ * bespoke layout while reusing the `"AI日报"` Category query and daily
  * first-visit auto-expand / subsequent-visit auto-collapse state machine.
  */
 export interface AiDailySectionRenderProps {
   posts: Array<PostItem>;
-  /** Tag name used to match Published Posts (defaults to `"AI日报"`). */
-  tagName: string;
+  /** Category name used to match Published Posts (defaults to `"AI日报"`). */
+  categoryName: string;
   /** True on the visitor's first open of each local calendar day, false on later visits, and toggleable manually. */
   expanded: boolean;
   /** True once the client has evaluated today's visit record in `localStorage`. */
@@ -58,7 +58,7 @@ export interface ThemeAiDailyConfig {
   placement?: AiDailyPlacement;
   pages?: AiDailyPageScope;
   showEmpty?: boolean;
-  tagName?: string;
+  categoryName?: string;
   Component?: ComponentType<AiDailySectionRenderProps>;
 }
 
@@ -68,7 +68,7 @@ export interface ResolvedThemeAiDailyConfig {
   placement: AiDailyPlacement;
   pages: AiDailyPageScope;
   showEmpty: boolean;
-  tagName: string;
+  categoryName: string;
   Component?: ComponentType<AiDailySectionRenderProps>;
 }
 
@@ -78,7 +78,7 @@ export const DEFAULT_AI_DAILY_CONFIG: ResolvedThemeAiDailyConfig = {
   placement: "above-featured",
   pages: "first",
   showEmpty: false,
-  tagName: AI_DAILY_TAG_NAME,
+  categoryName: AI_DAILY_CATEGORY_NAME,
 };
 
 /**
@@ -114,7 +114,7 @@ export function resolveThemeAiDailyConfig(
     placement: source.placement ?? DEFAULT_AI_DAILY_CONFIG.placement,
     pages: source.pages ?? DEFAULT_AI_DAILY_CONFIG.pages,
     showEmpty: source.showEmpty ?? DEFAULT_AI_DAILY_CONFIG.showEmpty,
-    tagName: source.tagName ?? DEFAULT_AI_DAILY_CONFIG.tagName,
+    categoryName: source.categoryName ?? DEFAULT_AI_DAILY_CONFIG.categoryName,
     Component: source.Component,
   };
 }

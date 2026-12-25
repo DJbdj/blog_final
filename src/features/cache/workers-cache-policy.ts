@@ -1,4 +1,5 @@
 import { imageServedFormat } from "@/features/media/utils/media.utils";
+import { isNonDefaultToolId } from "@/features/tools/tools-meta";
 import {
   hasSessionCookie,
   hasThemePreviewParams,
@@ -82,6 +83,12 @@ export function workersCacheKey(
     if (uncategorized === "true") params.set("uncategorized", "true");
     const query = params.toString();
     return query ? `${pathname}?${query}` : pathname;
+  }
+  if (normalizePathname(pathname) === "/tools") {
+    const tool = parsed.searchParams.get("tool");
+    return isNonDefaultToolId(tool)
+      ? `${pathname}?${new URLSearchParams({ tool })}`
+      : pathname;
   }
   if (pathname.startsWith("/images/")) {
     const params = new URLSearchParams();
@@ -176,6 +183,9 @@ export function workersCachePolicy(pathname: string): WorkersCachePolicy {
   }
   if (path === "/friend-links") {
     return { cache: "public", tags: [HTML_TAG, FRIEND_LINKS_TAG] };
+  }
+  if (path === "/tools") {
+    return { cache: "public", tags: [HTML_TAG] };
   }
   if (path === "/search") {
     return { cache: "public", tags: [HTML_TAG] };

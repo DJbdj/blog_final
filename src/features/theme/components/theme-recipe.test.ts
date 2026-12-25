@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ExpandableSidebarCard } from "@/components/layout/expandable-sidebar-card";
 import { Profile } from "@/components/layout/profile";
 import { FriendLinksPage } from "@/features/friend-links/components/friend-links-page";
+import { ToolsPage } from "@/features/tools/components/tools-page";
 import { LatestMoments } from "@/features/moments/components/latest-moments";
 import { MomentsPage } from "@/features/moments/components/moments-page";
 import {
@@ -741,6 +742,10 @@ describe("Theme Recipe", () => {
         forms,
       );
       expect(friends.querySelector("header")!.dataset.accent).toBe(
+        bar ? undefined : "off",
+      );
+      const tools = render(createElement(ToolsPage, { tools: [] }), forms);
+      expect(tools.querySelector("header")!.dataset.accent).toBe(
         bar ? undefined : "off",
       );
       expect(

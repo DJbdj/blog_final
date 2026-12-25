@@ -7,6 +7,7 @@ const STATIC_HREF = {
   "/": "/",
   "/posts": "/posts",
   "/moments": "/moments",
+  "/tools": "/tools",
   "/friend-links": "/friend-links",
 } as const;
 

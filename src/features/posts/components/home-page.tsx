@@ -55,15 +55,15 @@ export function HomePage({
     (aiDaily.pages === "all" || page === 1);
   const resolvedAiDailyPosts =
     aiDailyPosts ??
-    posts.filter((post) =>
-      post.tags?.some(
-        (tag) => tag.name.toLowerCase() === aiDaily.tagName.toLowerCase(),
-      ),
+    posts.filter(
+      (post) =>
+        post.category?.name.toLowerCase() ===
+        aiDaily.categoryName.toLowerCase(),
     );
   const aiDailyElement = showAiDaily ? (
     <AiDailySection
       posts={resolvedAiDailyPosts}
-      tagName={aiDaily.tagName}
+      categoryName={aiDaily.categoryName}
       variant={aiDaily.variant}
       showEmpty={aiDaily.showEmpty}
       hasMore={aiDailyHasMore}

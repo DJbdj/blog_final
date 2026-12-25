@@ -79,7 +79,7 @@ function HomeRoute() {
     fetchNextPage: fetchMoreAiDaily,
     hasNextPage: aiDailyHasMore,
     isFetchingNextPage: aiDailyLoadingMore,
-  } = useSuspenseInfiniteQuery(aiDailyPostsInfiniteQuery(aiDaily.tagName));
+  } = useSuspenseInfiniteQuery(aiDailyPostsInfiniteQuery(aiDaily.categoryName));
 
   const aiDailyPosts = useMemo(
     () => aiDailyData.pages.flatMap((batch) => batch.items),

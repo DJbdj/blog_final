@@ -25,6 +25,7 @@ import { Route as PublicUserRouteRouteImport } from './routes/_public/_user/rout
 import { Route as PublicFriendLinksRouteImport } from './routes/_public/friend-links'
 import { Route as PublicPostsRouteImport } from './routes/_public/posts'
 import { Route as PublicSearchRouteImport } from './routes/_public/search'
+import { Route as PublicToolsRouteImport } from './routes/_public/tools'
 import { Route as PublicUnsubscribeRouteImport } from './routes/_public/unsubscribe'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminSplatRouteImport } from './routes/admin/$'
@@ -143,6 +144,11 @@ const PublicPostsRoute = PublicPostsRouteImport.update({
 const PublicSearchRoute = PublicSearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicToolsRoute = PublicToolsRouteImport.update({
+  id: '/tools',
+  path: '/tools',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicUnsubscribeRoute = PublicUnsubscribeRouteImport.update({
@@ -378,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/friend-links': typeof PublicFriendLinksRoute
   '/posts': typeof PublicPostsRoute
   '/search': typeof PublicSearchRoute
+  '/tools': typeof PublicToolsRoute
   '/unsubscribe': typeof PublicUnsubscribeRoute
   '/admin/$': typeof AdminSplatRoute
   '/admin/comments': typeof AdminCommentsRoute
@@ -431,6 +438,7 @@ export interface FileRoutesByTo {
   '/friend-links': typeof PublicFriendLinksRoute
   '/posts': typeof PublicPostsRoute
   '/search': typeof PublicSearchRoute
+  '/tools': typeof PublicToolsRoute
   '/unsubscribe': typeof PublicUnsubscribeRoute
   '/admin/$': typeof AdminSplatRoute
   '/admin/comments': typeof AdminCommentsRoute
@@ -490,6 +498,7 @@ export interface FileRoutesById {
   '/_public/friend-links': typeof PublicFriendLinksRoute
   '/_public/posts': typeof PublicPostsRoute
   '/_public/search': typeof PublicSearchRoute
+  '/_public/tools': typeof PublicToolsRoute
   '/_public/unsubscribe': typeof PublicUnsubscribeRoute
   '/admin/$': typeof AdminSplatRoute
   '/admin/comments': typeof AdminCommentsRoute
@@ -550,6 +559,7 @@ export interface FileRouteTypes {
     | '/friend-links'
     | '/posts'
     | '/search'
+    | '/tools'
     | '/unsubscribe'
     | '/admin/$'
     | '/admin/comments'
@@ -603,6 +613,7 @@ export interface FileRouteTypes {
     | '/friend-links'
     | '/posts'
     | '/search'
+    | '/tools'
     | '/unsubscribe'
     | '/admin/$'
     | '/admin/comments'
@@ -661,6 +672,7 @@ export interface FileRouteTypes {
     | '/_public/friend-links'
     | '/_public/posts'
     | '/_public/search'
+    | '/_public/tools'
     | '/_public/unsubscribe'
     | '/admin/$'
     | '/admin/comments'
@@ -834,6 +846,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof PublicSearchRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/tools': {
+      id: '/_public/tools'
+      path: '/tools'
+      fullPath: '/tools'
+      preLoaderRoute: typeof PublicToolsRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/unsubscribe': {
@@ -1174,6 +1193,7 @@ interface PublicRouteRouteChildren {
   PublicFriendLinksRoute: typeof PublicFriendLinksRoute
   PublicPostsRoute: typeof PublicPostsRoute
   PublicSearchRoute: typeof PublicSearchRoute
+  PublicToolsRoute: typeof PublicToolsRoute
   PublicUnsubscribeRoute: typeof PublicUnsubscribeRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicMomentsIdRoute: typeof PublicMomentsIdRoute
@@ -1188,6 +1208,7 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicFriendLinksRoute: PublicFriendLinksRoute,
   PublicPostsRoute: PublicPostsRoute,
   PublicSearchRoute: PublicSearchRoute,
+  PublicToolsRoute: PublicToolsRoute,
   PublicUnsubscribeRoute: PublicUnsubscribeRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicMomentsIdRoute: PublicMomentsIdRoute,

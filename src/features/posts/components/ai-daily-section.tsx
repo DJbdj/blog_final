@@ -19,11 +19,11 @@ import {
   useDailyFirstVisitCollapse,
   type UseDailyFirstVisitCollapseOptions,
 } from "@/features/posts/hooks/use-daily-first-visit-collapse";
-import { AI_DAILY_TAG_NAME } from "@/features/posts/posts.constants";
+import { AI_DAILY_CATEGORY_NAME } from "@/features/posts/posts.constants";
 import { aiDailyPostsInfiniteQuery } from "@/features/posts/queries";
 import type { PostItem } from "@/features/posts/schema/posts.schema";
 import { formatPublicPostDate } from "@/features/posts/utils/format-public-post-date";
-import { withTagFilter } from "@/features/posts/utils/post-public-search";
+import { withCategoryFilter } from "@/features/posts/utils/post-public-search";
 import type {
   AiDailySectionRenderProps,
   AiDailyVariant,
@@ -58,7 +58,7 @@ function AiDailyCoverThumb({ post }: { post: PostItem }) {
  */
 export function DefaultAiDailySectionView({
   posts,
-  tagName,
+  categoryName,
   expanded,
   onToggle,
   hasMore,
@@ -72,7 +72,7 @@ export function DefaultAiDailySectionView({
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Automatically fetch subsequent cursor pages when scrolling inside the card
-  // so every post carrying the tag is reachable in place.
+  // so every post in the category is reachable in place.
   useEffect(() => {
     if (!expanded || !hasMore || isLoadingMore || !onLoadMore) return;
     const sentinel = sentinelRef.current;
@@ -98,12 +98,13 @@ export function DefaultAiDailySectionView({
   }
 
   const latestPost = posts[0];
-  // Use the exact public Tag spelling from a matched Post so `/posts?tagName=…`
-  // always resolves even when the Tag's casing differs (e.g. `ai日报` vs `AI日报`).
-  const matchedTagName =
-    latestPost?.tags?.find(
-      (tag) => tag.name.toLowerCase() === tagName.toLowerCase(),
-    )?.name ?? tagName;
+  // Use the exact public Category spelling from a matched Post so
+  // `/posts?categoryName=…` always resolves even when casing differs.
+  const matchedCategoryName =
+    latestPost?.category &&
+    latestPost.category.name.toLowerCase() === categoryName.toLowerCase()
+      ? latestPost.category.name
+      : categoryName;
 
   return (
     <section
@@ -154,7 +155,7 @@ export function DefaultAiDailySectionView({
         {posts.length > 0 && expanded ? (
           <Link
             to="/posts"
-            search={withTagFilter(matchedTagName)}
+            search={withCategoryFilter(matchedCategoryName)}
             className="ai-daily-view-all"
           >
             <span>{m.ai_daily_view_all()}</span>
@@ -167,7 +168,7 @@ export function DefaultAiDailySectionView({
         <div className="ai-daily-panel-inner">
           {posts.length === 0 ? (
             <p className="ai-daily-empty">
-              {m.ai_daily_empty({ tag: tagName })}
+              {m.ai_daily_empty({ category: categoryName })}
             </p>
           ) : (
             <div
@@ -245,7 +246,7 @@ export function DefaultAiDailySectionView({
 
 export interface AiDailySectionProps extends UseDailyFirstVisitCollapseOptions {
   posts: Array<PostItem>;
-  tagName?: string;
+  categoryName?: string;
   variant?: AiDailyVariant;
   showEmpty?: boolean;
   hasMore?: boolean;
@@ -262,7 +263,7 @@ export interface AiDailySectionProps extends UseDailyFirstVisitCollapseOptions {
  */
 export function AiDailySection({
   posts,
-  tagName = AI_DAILY_TAG_NAME,
+  categoryName = AI_DAILY_CATEGORY_NAME,
   variant = "cards",
   showEmpty = false,
   hasMore = false,
@@ -277,7 +278,7 @@ export function AiDailySection({
   return (
     <Component
       posts={posts}
-      tagName={tagName}
+      categoryName={categoryName}
       expanded={collapse.expanded}
       hydrated={collapse.hydrated}
       onToggle={collapse.onToggle}
@@ -298,13 +299,16 @@ export function AiDailySection({
  */
 export function ConnectedAiDailySection(
   overrides: Partial<
-    Pick<AiDailySectionProps, "variant" | "showEmpty" | "tagName" | "Component">
+    Pick<
+      AiDailySectionProps,
+      "variant" | "showEmpty" | "categoryName" | "Component"
+    >
   > = {},
 ) {
   const themeConfig = useThemeAiDaily();
-  const tagName = overrides.tagName ?? themeConfig.tagName;
+  const categoryName = overrides.categoryName ?? themeConfig.categoryName;
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery(aiDailyPostsInfiniteQuery(tagName));
+    useInfiniteQuery(aiDailyPostsInfiniteQuery(categoryName));
 
   const posts = useMemo(
     () => data?.pages.flatMap((page) => page.items) ?? [],
@@ -314,7 +318,7 @@ export function ConnectedAiDailySection(
   return (
     <AiDailySection
       posts={posts}
-      tagName={tagName}
+      categoryName={categoryName}
       variant={overrides.variant ?? themeConfig.variant}
       showEmpty={overrides.showEmpty ?? themeConfig.showEmpty}
       hasMore={hasNextPage}

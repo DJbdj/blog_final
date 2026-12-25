@@ -34,6 +34,7 @@ export const PAGES: Record<string, Array<string>> = {
   post: ["__root__", "/_public", "/_public/post/$slug"],
   posts: ["__root__", "/_public", "/_public/posts"],
   moments: ["__root__", "/_public", "/_public/moments/"],
+  tools: ["__root__", "/_public", "/_public/tools"],
   "friend-links": ["__root__", "/_public", "/_public/friend-links"],
 };
 

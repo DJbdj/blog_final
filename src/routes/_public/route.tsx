@@ -140,6 +140,12 @@ function PublicLayout() {
         ]
       : []),
     {
+      id: "tools",
+      label: m.nav_tools(),
+      href: "/tools",
+      external: false,
+    },
+    {
       id: "friend-links",
       label: m.nav_friend_links(),
       href: "/friend-links",

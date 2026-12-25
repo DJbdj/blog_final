@@ -27,8 +27,8 @@ export const POST_SORT_KEYS = [
  */
 export const POST_REVISIONS_KEPT = 20;
 
-/** Default Tag name whose Published Posts populate the homepage "AI日报" card. */
-export const AI_DAILY_TAG_NAME = "AI日报";
+/** Default Category name whose Published Posts populate the homepage "AI日报" card. */
+export const AI_DAILY_CATEGORY_NAME = "AI日报";
 
 /** Batch size per cursor page when loading AI Daily Posts. */
 export const AI_DAILY_PAGE_SIZE = 50;

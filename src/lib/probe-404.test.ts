@@ -30,6 +30,7 @@ describe("isRoutedPath", () => {
     "/posts",
     "/posts/",
     "/search",
+    "/tools",
     "/friend-links",
     "/unsubscribe",
     "/post/hello",

@@ -7,6 +7,7 @@ import {
   Home,
   Link2,
   MessageCircle,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type {
@@ -175,6 +176,7 @@ const BUILT_IN_ICONS: Record<string, LucideIcon> = {
   home: Home,
   posts: BookOpen,
   moments: MessageCircle,
+  tools: Wrench,
   "friend-links": Link2,
 };
 

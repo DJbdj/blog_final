@@ -48,9 +48,9 @@ function makePost(overrides: Partial<PostItem> = {}): PostItem {
     summary: "今日大模型与推理系统要闻速览。",
     status: "published",
     tags: [
-      { id: 10, name: "AI日报", createdAt: new Date("2026-12-01T00:00:00Z") },
+      { id: 10, name: "LLM", createdAt: new Date("2026-12-01T00:00:00Z") },
     ],
-    category: { id: 1, name: "AI" },
+    category: { id: 1, name: "AI日报" },
     cover: null,
     publishedAt: new Date("2026-12-25T08:00:00Z"),
     updatedAt: new Date("2026-12-25T08:00:00Z"),
@@ -67,7 +67,7 @@ const SAMPLE_ARCHIVE: Array<ArchivePostItem> = [
     title: "Archive Node",
     slug: "archive-node",
     publishedAt: new Date("2026-12-25T08:00:00Z"),
-    tags: [{ id: 10, name: "AI日报" }],
+    tags: [{ id: 10, name: "LLM" }],
   },
 ];
 
@@ -189,43 +189,44 @@ describe("AiDailySection daily first-visit expand & subsequent-visit collapse", 
   });
 });
 
-describe("HomePage AI日报 placement & tag filtering", () => {
-  it("places AI日报 directly above 精选文章 on the ZLu homepage and shows all AI日报 posts", async () => {
+describe("HomePage AI日报 placement & Category filtering", () => {
+  it("places AI日报 directly above 精选文章 on the ZLu homepage and shows only posts in Category AI日报", async () => {
     const aiPostA = makePost({
       id: 11,
       title: "AI 日报 · DeepSeek 更新",
       slug: "ai-daily-deepseek",
+      category: { id: 1, name: "AI日报" },
     });
     const aiPostB = makePost({
       id: 12,
       title: "AI 日报 · Agent 架构演进",
       slug: "ai-daily-agents",
+      category: { id: 1, name: "AI日报" },
     });
     const pinnedFeatured = makePost({
       id: 20,
       title: "Pinned Linux Post",
       slug: "pinned-linux",
-      tags: [
-        { id: 2, name: "VPS", createdAt: new Date("2026-12-01T00:00:00Z") },
-      ],
+      category: { id: 2, name: "运维" },
       pinnedAt: new Date("2026-12-20T00:00:00Z"),
     });
-    const unrelatedPost = makePost({
+    // Carries "AI日报" as a Tag, NOT as its Category -> must not be matched by fallback Category filter
+    const taggedButWrongCategory = makePost({
       id: 21,
-      title: "Unrelated Algorithm Notes",
-      slug: "algo-notes",
+      title: "Tagged Only But Not In Category",
+      slug: "tagged-only",
+      category: { id: 3, name: "随笔" },
       tags: [
-        { id: 3, name: "洛谷", createdAt: new Date("2026-12-01T00:00:00Z") },
+        { id: 99, name: "AI日报", createdAt: new Date("2026-12-01T00:00:00Z") },
       ],
     });
 
     const onLoadMore = vi.fn();
     const { container } = await renderWithRouter(
       createElement(HomePage, {
-        posts: [pinnedFeatured, unrelatedPost],
+        posts: [aiPostA, aiPostB, pinnedFeatured, taggedButWrongCategory],
         pinnedPosts: [pinnedFeatured],
         archivePosts: SAMPLE_ARCHIVE,
-        aiDailyPosts: [aiPostA, aiPostB],
         aiDailyHasMore: true,
         onLoadMoreAiDaily: onLoadMore,
         page: 1,
@@ -252,11 +253,22 @@ describe("HomePage AI日报 placement & tag filtering", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    // Verify only AI日报 posts appear inside the AI日报 card
+    // Verify only Category="AI日报" posts appear inside the AI日报 card
     expect(aiSection.textContent).toContain("AI 日报 · DeepSeek 更新");
     expect(aiSection.textContent).toContain("AI 日报 · Agent 架构演进");
-    expect(aiSection.textContent).not.toContain("Unrelated Algorithm Notes");
+    expect(aiSection.textContent).not.toContain(
+      "Tagged Only But Not In Category",
+    );
     expect(aiSection.textContent).not.toContain("Pinned Linux Post");
+
+    // Verify "View all" link filters by categoryName, not tagName
+    const viewAllLink = aiSection.querySelector(
+      ".ai-daily-view-all",
+    ) as HTMLAnchorElement;
+    expect(viewAllLink).not.toBeNull();
+    expect(
+      decodeURIComponent(viewAllLink.getAttribute("href") ?? ""),
+    ).toContain("categoryName=AI日报");
 
     // Verify pagination trigger loads remaining batches when > 50 posts exist
     const moreBtn = aiSection.querySelector(
@@ -319,19 +331,19 @@ describe("Multi-Theme AI日报 adaptation interface (Theme.aiDaily)", () => {
     expect(listBody.textContent).toContain("Cross-Theme AI Digest");
   });
 
-  it("allows a Theme to inject a bespoke Component while reusing daily collapse state and tagged posts", async () => {
+  it("allows a Theme to inject a bespoke Component while reusing daily collapse state and category posts", async () => {
     const CustomThemeAiCard = ({
       posts,
       expanded,
       onToggle,
-      tagName,
+      categoryName,
     }: AiDailySectionRenderProps) =>
       createElement(
         "section",
         {
           "data-testid": "custom-theme-ai-daily",
           "data-expanded": String(expanded),
-          "data-tag": tagName,
+          "data-category": categoryName,
         },
         createElement(
           "span",
@@ -368,7 +380,7 @@ describe("Multi-Theme AI日报 adaptation interface (Theme.aiDaily)", () => {
     )!;
     expect(customNode).not.toBeNull();
     expect(customNode.getAttribute("data-expanded")).toBe("true");
-    expect(customNode.getAttribute("data-tag")).toBe("AI日报");
+    expect(customNode.getAttribute("data-category")).toBe("AI日报");
     expect(customNode.textContent).toContain("Custom Renderer Issue");
 
     await act(async () => {

@@ -6,6 +6,7 @@ import {
   Home,
   Link2,
   MessageCircle,
+  Wrench,
 } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import type {
@@ -29,6 +30,7 @@ const NAV_OPTIONS: Array<NavLinkOption> = [
   { id: "home", label: "Home", href: "/", external: false },
   { id: "posts", label: "Posts", href: "/posts", external: false },
   { id: "moments", label: "Moments", href: "/moments", external: false },
+  { id: "tools", label: "Tools", href: "/tools", external: false },
   {
     id: "friend-links",
     label: "Friends",
@@ -57,6 +59,7 @@ describe("the current entry of the navigation", () => {
     expect(current("/")).toBe("Home");
     expect(current("/posts")).toBe("Posts");
     expect(current("/moments")).toBe("Moments");
+    expect(current("/tools")).toBe("Tools");
     expect(current("/friend-links")).toBe("Friends");
   });
 
@@ -96,22 +99,23 @@ describe("the current entry of the navigation", () => {
   });
 
   it("is never an external entry, whatever its path", () => {
-    expect(current("/posts", [NAV_OPTIONS[0]!, NAV_OPTIONS[6]!])).toBeNull();
+    expect(current("/posts", [NAV_OPTIONS[0]!, NAV_OPTIONS[7]!])).toBeNull();
   });
 });
 
 describe("the icon of an entry", () => {
   it("is its own for each built-in entry", () => {
-    expect(NAV_OPTIONS.slice(0, 4).map(entryIcon)).toEqual([
+    expect(NAV_OPTIONS.slice(0, 5).map(entryIcon)).toEqual([
       Home,
       BookOpen,
       MessageCircle,
+      Wrench,
       Link2,
     ]);
   });
 
   it("says where a custom link leads: a Post, another site, or elsewhere on this one", () => {
-    expect(NAV_OPTIONS.slice(4).map(entryIcon)).toEqual([
+    expect(NAV_OPTIONS.slice(5).map(entryIcon)).toEqual([
       FileText,
       Compass,
       Globe,
