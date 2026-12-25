@@ -4,12 +4,14 @@ import type {
   PostItem,
 } from "@/features/posts/schema/posts.schema";
 import {
+  useThemeAiDaily,
   useThemeId,
   useThemeRecipe,
 } from "@/features/theme/components/theme-recipe";
 import { ZluActivityTree } from "@/features/theme/shells/zlu/zlu-activity-tree";
 import { ZluFeaturedSection } from "@/features/theme/shells/zlu/zlu-featured-section";
 import { m } from "@/paraglide/messages";
+import { AiDailySection } from "./ai-daily-section";
 import { HomePagination } from "./home-pagination";
 import { PostCard } from "./post-card";
 
@@ -20,6 +22,10 @@ interface HomePageProps {
   popularPosts?: Array<PostItem>;
   pinnedPosts?: Array<PostItem>;
   archivePosts?: Array<ArchivePostItem>;
+  aiDailyPosts?: Array<PostItem>;
+  aiDailyHasMore?: boolean;
+  aiDailyLoadingMore?: boolean;
+  onLoadMoreAiDaily?: () => void;
   page: number;
   totalPages: number;
 }
@@ -29,20 +35,51 @@ export function HomePage({
   popularPosts,
   pinnedPosts,
   archivePosts,
+  aiDailyPosts,
+  aiDailyHasMore = false,
+  aiDailyLoadingMore = false,
+  onLoadMoreAiDaily,
   page,
   totalPages,
 }: HomePageProps) {
   const popularSlugs = new Set((popularPosts ?? []).map((post) => post.slug));
   const themeId = useThemeId();
+  const aiDaily = useThemeAiDaily();
   const resolvedPinned =
     pinnedPosts ?? posts.filter((post) => Boolean(post.pinnedAt));
 
+  const showAiDaily =
+    aiDaily.enabled &&
+    aiDaily.placement !== "custom" &&
+    (aiDaily.pages === "all" || page === 1);
+  const resolvedAiDailyPosts =
+    aiDailyPosts ??
+    posts.filter((post) =>
+      post.tags?.some(
+        (tag) => tag.name.toLowerCase() === aiDaily.tagName.toLowerCase(),
+      ),
+    );
+  const aiDailyElement = showAiDaily ? (
+    <AiDailySection
+      posts={resolvedAiDailyPosts}
+      tagName={aiDaily.tagName}
+      variant={aiDaily.variant}
+      showEmpty={aiDaily.showEmpty}
+      hasMore={aiDailyHasMore}
+      isLoadingMore={aiDailyLoadingMore}
+      onLoadMore={onLoadMoreAiDaily}
+      Component={aiDaily.Component}
+    />
+  ) : null;
+
   // ZLu homepage restores the classic ZLu structure:
-  // Horizontal Featured Posts strip + Article Activity Tree (all articles live on /posts).
+  // AI Daily Digest + Horizontal Featured Posts strip + Article Activity Tree.
   if (themeId === "zlu") {
     return (
       <div className="flex flex-col gap-6">
+        {aiDaily.placement === "above-featured" ? aiDailyElement : null}
         <ZluFeaturedSection posts={resolvedPinned} showEmpty />
+        {aiDaily.placement === "below-featured" ? aiDailyElement : null}
         <ZluActivityTree posts={archivePosts ?? []} />
       </div>
     );
@@ -58,13 +95,20 @@ export function HomePage({
   const tiles = form === "tile";
   // A grid of no tiles would leave the page numbers alone on the page.
   if (tiles && posts.length === 0) {
-    return (
+    const emptyState = (
       <EmptyState
         size="compact"
         className="fuwari-onload-animation fuwari-card-base fuwari-card-panel w-full py-12"
         style={{ animationDelay: "var(--fuwari-content-delay)" }}
         description={m.posts_no_posts()}
       />
+    );
+    if (!aiDailyElement) return emptyState;
+    return (
+      <div className="flex flex-col gap-6">
+        {aiDailyElement}
+        {emptyState}
+      </div>
     );
   }
   return (
@@ -73,9 +117,11 @@ export function HomePage({
         tiles ? "@container flex flex-col gap-6" : "flex flex-col gap-4"
       }
     >
+      {aiDaily.placement === "above-featured" ? aiDailyElement : null}
       {magicFeatured.length > 0 ? (
         <ZluFeaturedSection posts={magicFeatured} />
       ) : null}
+      {aiDaily.placement === "below-featured" ? aiDailyElement : null}
       <div
         className={
           tiles

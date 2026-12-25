@@ -1,0 +1,371 @@
+/*
+ * Shared "AI日报" (AI Daily Digest) card styles.
+ * Built strictly on `--theme-*` design tokens (with optional `--ai-daily-*`
+ * overrides) so any Theme opting into `Theme.aiDaily` gets a cohesive surface,
+ * border, radius, accent, and light/dark scheme out of the box.
+ */
+@layer components {
+  .ai-daily-section {
+    padding: var(--ai-daily-padding, 1rem 1.375rem);
+    border-radius: var(--ai-daily-radius, var(--theme-card-radius));
+    background-color: var(--ai-daily-bg, var(--theme-surface));
+    box-shadow: var(--ai-daily-shadow, var(--theme-card-shadow));
+    transition:
+      padding 220ms ease,
+      background-color 300ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .ai-daily-section[data-open="true"] {
+    padding: var(--ai-daily-padding-open, 1.25rem 1.375rem 1.375rem);
+  }
+
+  .ai-daily-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .ai-daily-heading {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .ai-daily-section .ai-daily-trigger {
+    width: 100%;
+    min-height: 2.25rem;
+    height: auto;
+    padding: 0.25rem 0.5rem;
+    margin-inline: -0.5rem;
+    border-radius: var(--theme-button-radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
+    text-align: left;
+    color: var(--fuwari-fg);
+  }
+
+  .ai-daily-trigger-lead {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ai-daily-icon {
+    flex-shrink: 0;
+    color: var(--ai-daily-accent, var(--theme-accent));
+  }
+
+  .ai-daily-title {
+    flex-shrink: 0;
+    font-family: var(--theme-heading-font);
+    letter-spacing: var(--theme-heading-tracking);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--fuwari-fg);
+  }
+
+  .ai-daily-count {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--theme-chip-radius);
+    background-color: var(--ai-daily-badge-bg, var(--theme-tonal-bg));
+    color: var(--ai-daily-accent, var(--theme-accent));
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .ai-daily-latest {
+    display: none;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--theme-meta-color);
+  }
+
+  @media (width >= 40rem) {
+    .ai-daily-latest {
+      display: inline;
+    }
+  }
+
+  .ai-daily-latest::before {
+    content: "·";
+    margin-right: 0.5rem;
+    opacity: 0.55;
+  }
+
+  .ai-daily-trigger-tail {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--theme-meta-color);
+  }
+
+  .ai-daily-section .ai-daily-trigger:hover .ai-daily-trigger-tail {
+    color: var(--ai-daily-accent, var(--theme-accent));
+  }
+
+  .ai-daily-view-all {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--theme-button-radius);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ai-daily-accent, var(--theme-accent));
+    text-decoration: none;
+    transition:
+      background-color 160ms ease,
+      opacity 160ms ease;
+  }
+
+  .ai-daily-view-all:hover {
+    background-color: var(--theme-plain-bg-hover);
+  }
+
+  .ai-daily-view-all:active {
+    background-color: var(--theme-plain-bg-active);
+  }
+
+  .ai-daily-panel-inner {
+    padding-top: 0.875rem;
+    margin-top: 0.625rem;
+    border-top: 1px var(--theme-rule-style)
+      var(--theme-rule, var(--fuwari-divider));
+  }
+
+  /* Scrollable body so any number of tagged AI Daily posts stays tidy */
+  .ai-daily-body {
+    max-height: var(--ai-daily-max-height, 21rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 0.125rem;
+  }
+
+  .ai-daily-body[data-variant="cards"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  @media (width >= 42rem) {
+    .ai-daily-body[data-variant="cards"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .ai-daily-body[data-variant="list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .ai-daily-body[data-variant="strip"] {
+    max-height: none;
+    display: flex;
+    gap: 0.875rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.375rem;
+  }
+
+  .ai-daily-item {
+    min-width: 0;
+    border-radius: var(--ai-daily-item-radius, var(--theme-cover-radius));
+    border: 1px solid
+      var(--ai-daily-item-border, var(--theme-rule, var(--fuwari-input-border)));
+    background-color: var(
+      --ai-daily-item-bg,
+      color-mix(in srgb, var(--theme-surface) 75%, var(--theme-tonal-bg))
+    );
+    transition:
+      transform 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .ai-daily-body[data-variant="strip"] .ai-daily-item {
+    flex: 0 0 16.5rem;
+    scroll-snap-align: start;
+  }
+
+  .ai-daily-item:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--ai-daily-accent, var(--theme-accent)) 42%,
+      transparent
+    );
+    background-color: var(--theme-plain-bg-hover);
+  }
+
+  .ai-daily-body[data-variant="cards"] .ai-daily-item:hover,
+  .ai-daily-body[data-variant="strip"] .ai-daily-item:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--theme-card-shadow-hover, var(--theme-card-shadow));
+  }
+
+  .ai-daily-item-link {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.75rem 0.875rem;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .ai-daily-body[data-variant="list"] .ai-daily-item-link {
+    align-items: center;
+    padding: 0.5625rem 0.75rem;
+  }
+
+  .ai-daily-item-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3125rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .ai-daily-item-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: var(--theme-meta-size);
+    color: var(--theme-meta-color);
+  }
+
+  .ai-daily-date-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: var(--theme-chip-radius);
+    background-color: var(--theme-tonal-bg);
+    color: var(--theme-tonal-fg);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+
+  .ai-daily-date-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--ai-daily-accent, var(--theme-accent));
+  }
+
+  .ai-daily-read-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--theme-meta-color);
+  }
+
+  .ai-daily-item-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--fuwari-fg);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 160ms ease;
+  }
+
+  .ai-daily-body[data-variant="list"] .ai-daily-item-title {
+    -webkit-line-clamp: 1;
+    font-size: 0.875rem;
+  }
+
+  .ai-daily-item:hover .ai-daily-item-title {
+    color: var(--ai-daily-accent, var(--theme-accent));
+  }
+
+  .ai-daily-item-summary {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--theme-meta-color);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ai-daily-body[data-variant="list"] .ai-daily-item-summary {
+    -webkit-line-clamp: 1;
+  }
+
+  .ai-daily-item-thumb {
+    flex-shrink: 0;
+    width: 4.25rem;
+    height: 4.25rem;
+    border-radius: var(--theme-cover-radius);
+    overflow: hidden;
+    background-color: var(--theme-tonal-bg);
+  }
+
+  .ai-daily-item-thumb > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 260ms ease;
+  }
+
+  .ai-daily-item:hover .ai-daily-item-thumb > img {
+    transform: scale(1.06);
+  }
+
+  .ai-daily-more {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    padding-top: 0.375rem;
+  }
+
+  .ai-daily-empty {
+    margin: 0;
+    padding: 1.125rem 0.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--theme-meta-color);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-daily-section,
+    .ai-daily-item,
+    .ai-daily-item-thumb > img {
+      transition: none;
+    }
+  }
+}

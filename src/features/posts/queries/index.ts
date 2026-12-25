@@ -1,3 +1,7 @@
+import {
+  AI_DAILY_PAGE_SIZE,
+  AI_DAILY_TAG_NAME,
+} from "@/features/posts/posts.constants";
 import type { GetPostsInput } from "@/features/posts/schema/posts.schema";
 import {
   normalizePostCategoryName,
@@ -116,4 +120,11 @@ export function pinnedPostsQuery() {
 
 export function archivePostsQuery() {
   return orpc.posts.archive.queryOptions();
+}
+
+export function aiDailyPostsInfiniteQuery(tagName: string = AI_DAILY_TAG_NAME) {
+  return postsInfiniteQueryOptions({
+    tagName,
+    limit: AI_DAILY_PAGE_SIZE,
+  });
 }

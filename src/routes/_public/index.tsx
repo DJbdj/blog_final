@@ -1,5 +1,9 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { getHomeBackgroundPreloadImages } from "@/components/layout/preload-images";
 import { siteDomainQuery } from "@/features/config/queries";
 import { latestMomentsQuery } from "@/features/moments/queries";
@@ -9,11 +13,13 @@ import {
 } from "@/features/posts/components/home-page";
 import { HomePageSkeleton } from "@/features/posts/components/home-page-skeleton";
 import {
+  aiDailyPostsInfiniteQuery,
   archivePostsQuery,
   homePostsQuery,
   pinnedPostsQuery,
   popularPostsQuery,
 } from "@/features/posts/queries";
+import { useThemeAiDaily } from "@/features/theme/components/theme-recipe";
 import { pageSearchSchema } from "@/lib/public-search";
 import { buildCanonicalUrl, canonicalLink } from "@/lib/seo";
 
@@ -30,6 +36,7 @@ export const Route = createFileRoute("/_public/")({
       context.queryClient.ensureQueryData(pinnedPostsQuery()),
       context.queryClient.ensureQueryData(archivePostsQuery()),
       context.queryClient.ensureQueryData(latestMomentsQuery),
+      context.queryClient.ensureInfiniteQueryData(aiDailyPostsInfiniteQuery()),
     ]);
 
     if (posts.page !== deps.page) {
@@ -62,18 +69,35 @@ export const Route = createFileRoute("/_public/")({
 
 function HomeRoute() {
   const { page = 1 } = Route.useSearch();
+  const aiDaily = useThemeAiDaily();
   const { data } = useSuspenseQuery(homePostsQuery(page));
   const { data: popularPosts } = useSuspenseQuery(
     popularPostsQuery(POPULAR_POSTS_LIMIT),
   );
   const { data: pinnedPosts } = useSuspenseQuery(pinnedPostsQuery());
   const { data: archivePosts } = useSuspenseQuery(archivePostsQuery());
+  const {
+    data: aiDailyData,
+    fetchNextPage: fetchMoreAiDaily,
+    hasNextPage: aiDailyHasMore,
+    isFetchingNextPage: aiDailyLoadingMore,
+  } = useSuspenseInfiniteQuery(aiDailyPostsInfiniteQuery(aiDaily.tagName));
+
+  const aiDailyPosts = useMemo(
+    () => aiDailyData.pages.flatMap((batch) => batch.items),
+    [aiDailyData],
+  );
+
   return (
     <HomePage
       posts={data.items}
       popularPosts={popularPosts}
       pinnedPosts={pinnedPosts}
       archivePosts={archivePosts}
+      aiDailyPosts={aiDailyPosts}
+      aiDailyHasMore={aiDailyHasMore}
+      aiDailyLoadingMore={aiDailyLoadingMore}
+      onLoadMoreAiDaily={() => void fetchMoreAiDaily()}
       page={data.page}
       totalPages={data.totalPages}
     />

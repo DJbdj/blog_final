@@ -67,7 +67,11 @@ export function PublicShell({
   const { Shell } = shell;
 
   return (
-    <ThemeRecipeProvider recipe={theme.recipe} themeId={theme.id}>
+    <ThemeRecipeProvider
+      recipe={theme.recipe}
+      themeId={theme.id}
+      aiDaily={theme.aiDaily}
+    >
       <FloatingActionsProvider>
         <TocSlotProvider>
           <Shell

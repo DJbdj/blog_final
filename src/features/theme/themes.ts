@@ -29,6 +29,7 @@ import { zluShell } from "./shells/zlu/zlu-shell";
 import zluStylesheet from "./shells/zlu/zlu.css?url";
 import { BUILT_IN_THEME_IDS, type ThemeId } from "./theme-ids";
 import { BUILT_IN_THEME_NAMES } from "./theme-names";
+import { BUILT_IN_THEME_AI_DAILY, type ThemeAiDailyConfig } from "./ai-daily";
 import { DEFAULT_THEME_RECIPE, type ThemeRecipe } from "./theme-recipe";
 import type { ThemeOptionValues, ThemeShell } from "./theme-shell";
 
@@ -50,6 +51,11 @@ export interface Theme {
   stylesheet: string;
   /** Which built-in form of each shared content component it picks. */
   recipe: ThemeRecipe;
+  /**
+   * Optional "AI日报" (AI Daily Digest) adaptation config for this Theme.
+   * Any Theme can opt in by setting `aiDaily: { enabled: true, variant, Component }`.
+   */
+  aiDaily?: ThemeAiDailyConfig;
   /**
    * Its own options in Site Config (`theme.options[<id>]`), flat, in
    * `zod/mini` like every schema the browser loads on a public page. Give
@@ -213,6 +219,7 @@ const zluTheme: Theme = {
     archive: "index",
     footer: "caption",
   },
+  aiDaily: BUILT_IN_THEME_AI_DAILY.zlu,
   options: z.object({}),
 };
 
