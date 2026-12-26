@@ -42,7 +42,7 @@ export const pinnedPosts = defineEntry({
 export const archivePosts = defineEntry({
   name: "posts.archive",
   namespace: "posts:archive",
-  key: (_params: Record<string, never>) => ["posts", "archive"],
+  key: (_params: Record<string, never>) => ["posts", "archive", "v2"],
   schema: ArchivePostItemSchema.array(),
   ttl: "7d",
   invalidatedBy: POST_PUBLIC_REASONS,

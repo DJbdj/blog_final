@@ -220,9 +220,28 @@
 }
 
 @media (width >= 64rem) {
-  .klu-frame {
+  .klu-frame,
+  .klu-shell .klu-frame:has(.site-status[data-kind="error"]) {
     grid-template-columns: var(--klu-rail-w) minmax(0, 1fr);
   }
+}
+
+.klu-shell
+  .klu-frame:has(.site-status[data-kind="error"])
+  .klu-workspace-inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.klu-frame:has(.site-status[data-kind="error"])
+  :is(.klu-side-column, .klu-banner) {
+  display: none;
+}
+
+.klu-frame:has(.site-status[data-kind="error"]) .klu-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 /* Left fixed rail */

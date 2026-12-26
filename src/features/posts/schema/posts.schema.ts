@@ -451,6 +451,7 @@ export const ArchivePostItemSchema = z.object({
   slug: z.string(),
   publishedAt: coercedDate,
   tags: z.array(TagSelectSchema.pick({ id: true, name: true })),
+  category: PublicCategorySchema.nullable().optional(),
   recentViews: z
     .number()
     .int()

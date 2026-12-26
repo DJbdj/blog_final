@@ -120,9 +120,9 @@ const archive = publicProcedure
   .route({
     method: "GET",
     path: "/posts/archive/tree",
-    summary: "List all published posts for the archive activity tree",
+    summary: "List published posts for the archive activity tree",
     description:
-      "Returns every published post ordered from newest to oldest with its public tags, for building the homepage article activity tree.",
+      "Returns published posts (excluding the AI Daily Digest category) ordered from newest to oldest with their public tags and category, for building the homepage article activity tree.",
     tags: ["Posts"],
   })
   .output(z.array(ArchivePostItemSchema))

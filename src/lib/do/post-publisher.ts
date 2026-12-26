@@ -1,3 +1,4 @@
+import "@/features/cache/register-entries";
 import { DurableObject } from "cloudflare:workers";
 import * as PostService from "@/features/posts/services/posts.service";
 import { getDb } from "@/lib/db";

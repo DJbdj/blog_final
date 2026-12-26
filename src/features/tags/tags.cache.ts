@@ -5,6 +5,7 @@ import { TagWithCountSchema } from "@/features/tags/tags.schema";
 
 export const publicTagList = defineEntry({
   name: "tags.publicList",
+  namespace: "tags:list",
   key: (_params: Record<string, never>) => ["public", "tags", "list"],
   schema: z.array(TagWithCountSchema),
   ttl: "7d",

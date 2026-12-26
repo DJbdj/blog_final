@@ -53,6 +53,12 @@ type RegisteredEntry = {
 };
 
 const registry: RegisteredEntry[] = [];
+let builtInEntriesReady: Promise<unknown> | null = null;
+
+function ensureBuiltInEntriesRegistered(): Promise<unknown> {
+  builtInEntriesReady ??= import("./register-entries");
+  return builtInEntriesReady;
+}
 
 async function readGeneration(
   context: InvalidateContext,
@@ -235,6 +241,7 @@ async function run(
   context: InvalidateContext,
   params: Record<string, unknown>,
 ): Promise<void> {
+  await ensureBuiltInEntriesRegistered();
   await Promise.all(
     registry
       .filter((entry) => entry.invalidatedBy.includes(reason))
@@ -357,6 +364,7 @@ export const invalidate = {
     );
   },
   async all(context: InvalidateContext) {
+    await ensureBuiltInEntriesRegistered();
     await Promise.all(
       registry.map((entry) => invalidateEntry(entry, context, {})),
     );

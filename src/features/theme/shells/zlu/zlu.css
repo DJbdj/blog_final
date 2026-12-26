@@ -323,6 +323,24 @@
   }
 }
 
+/* Keep the left glass rail intact when status-page.css collapses body grids
+   on 404 or render-error pages, while hiding the right column and banner. */
+@media (width >= 64rem) {
+  .zlu-shell .zlu-frame:has(.site-status[data-kind="error"]) {
+    grid-template-columns: var(--zlu-rail-w) minmax(0, 1fr);
+  }
+}
+
+.zlu-frame:has(.site-status[data-kind="error"])
+  :is(.zlu-right-column, .zlu-banner, .zlu-headline) {
+  display: none;
+}
+
+.zlu-frame:has(.site-status[data-kind="error"]) .zlu-main {
+  flex: 1;
+  justify-content: center;
+}
+
 .zlu-center {
   min-width: 0;
   display: flex;

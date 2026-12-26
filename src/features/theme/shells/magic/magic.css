@@ -389,6 +389,15 @@
   }
 }
 
+.magic-shell .magic-body:has(.site-status[data-kind="error"]) .magic-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.magic-body:has(.site-status[data-kind="error"])
+  :is(.magic-side-column, .magic-hero) {
+  display: none;
+}
+
 .magic-main {
   min-width: 0;
   display: flex;

@@ -222,11 +222,30 @@ describe("HomePage AI日报 placement & Category filtering", () => {
     });
 
     const onLoadMore = vi.fn();
+    const archiveWithAiDaily: Array<ArchivePostItem> = [
+      ...SAMPLE_ARCHIVE,
+      {
+        id: 11,
+        title: "AI 日报 · DeepSeek 更新",
+        slug: "ai-daily-deepseek",
+        publishedAt: new Date("2026-12-25T09:00:00Z"),
+        tags: [],
+        category: { id: 1, name: "AI日报" },
+      },
+      {
+        id: 99,
+        title: "AI 日报 · 历史归档条目",
+        slug: "ai-daily-older",
+        publishedAt: new Date("2026-12-20T09:00:00Z"),
+        tags: [],
+        category: { id: 1, name: "ai日报" },
+      },
+    ];
     const { container } = await renderWithRouter(
       createElement(HomePage, {
         posts: [aiPostA, aiPostB, pinnedFeatured, taggedButWrongCategory],
         pinnedPosts: [pinnedFeatured],
-        archivePosts: SAMPLE_ARCHIVE,
+        archivePosts: archiveWithAiDaily,
         aiDailyHasMore: true,
         onLoadMoreAiDaily: onLoadMore,
         page: 1,
@@ -242,6 +261,14 @@ describe("HomePage AI日报 placement & Category filtering", () => {
     expect(aiSection).not.toBeNull();
     expect(featuredSection).not.toBeNull();
     expect(archiveSection).not.toBeNull();
+
+    // Verify 文章归档 never renders AI日报 posts as nodes
+    const archiveNodes = Array.from(
+      archiveSection.querySelectorAll(".zlu-archive-node"),
+    );
+    expect(archiveNodes.map((n) => n.getAttribute("aria-label"))).toEqual([
+      "Archive Node",
+    ]);
 
     // Verify DOM order: AI日报 -> 精选文章 -> 文章归档
     expect(

@@ -5,6 +5,7 @@ import { CategoryWithCountSchema } from "@/features/categories/categories.schema
 
 export const publicCategoryList = defineEntry({
   name: "categories.publicList",
+  namespace: "categories:list",
   key: (_params: Record<string, never>) => ["public", "categories", "list"],
   schema: z.array(CategoryWithCountSchema),
   ttl: "7d",

@@ -76,12 +76,20 @@ export function HomePage({
   // ZLu homepage restores the classic ZLu structure:
   // AI Daily Digest + Horizontal Featured Posts strip + Article Activity Tree.
   if (themeId === "zlu") {
+    const aiDailySlugs = new Set(resolvedAiDailyPosts.map((post) => post.slug));
+    const excludedArchiveCategory = aiDaily.categoryName.trim().toLowerCase();
+    const resolvedArchivePosts = (archivePosts ?? []).filter(
+      (post) =>
+        !aiDailySlugs.has(post.slug) &&
+        (!excludedArchiveCategory ||
+          post.category?.name.toLowerCase() !== excludedArchiveCategory),
+    );
     return (
       <div className="flex flex-col gap-6">
         {aiDaily.placement === "above-featured" ? aiDailyElement : null}
         <ZluFeaturedSection posts={resolvedPinned} showEmpty />
         {aiDaily.placement === "below-featured" ? aiDailyElement : null}
-        <ZluActivityTree posts={archivePosts ?? []} />
+        <ZluActivityTree posts={resolvedArchivePosts} />
       </div>
     );
   }

@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-router";
 import { act, cleanup, render } from "@testing-library/react";
 import { createElement, type ReactElement } from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveSiteConfig } from "@/features/config/config.resolve";
 import { CodeBlock } from "@/features/posts/components/content/code-block";
@@ -211,5 +213,15 @@ describe("Migrated custom components", () => {
     expect(container.querySelector(".mac-code-frame")).not.toBeNull();
     expect(container.querySelector(".mac-code-titlebar")).not.toBeNull();
     expect(container.querySelectorAll(".mac-code-dot")).toHaveLength(3);
+  });
+
+  it("preserves the left rail column in zlu.css when StatusPage renders an error/404 state", () => {
+    const css = readFileSync(resolve(__dirname, "zlu.css"), "utf8");
+    expect(css).toContain(
+      '.zlu-shell .zlu-frame:has(.site-status[data-kind="error"])',
+    );
+    expect(css).toContain(
+      "grid-template-columns: var(--zlu-rail-w) minmax(0, 1fr);",
+    );
   });
 });

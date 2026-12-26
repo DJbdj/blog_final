@@ -10,6 +10,7 @@ import {
   isNull,
   lt,
   ne,
+  not,
   or,
   sql,
 } from "drizzle-orm";
@@ -39,7 +40,10 @@ import type {
   ArchivePostItem,
   PostItem,
 } from "@/features/posts/schema/posts.schema";
-import { HOME_POSTS_PER_PAGE } from "@/features/posts/posts.constants";
+import {
+  AI_DAILY_CATEGORY_NAME,
+  HOME_POSTS_PER_PAGE,
+} from "@/features/posts/posts.constants";
 import { isPostBodyEmpty } from "@/features/posts/utils/is-post-body-empty";
 import type { PostStatus, PublicPostSnapshot } from "@/lib/db/schema";
 import { startsWithText } from "@/lib/db/text-match";
@@ -1039,10 +1043,18 @@ export async function findAdjacentPublicPosts(db: DB, slug: string) {
 
 /**
  * Returns every published post ordered from newest to oldest using its Public
- * Content Snapshot and Public Assignments, so unpublished draft edits never
- * appear in the homepage activity tree.
+ * Content Snapshot and Public Assignments (excluding the AI Daily Digest
+ * category by default), so unpublished draft edits and daily digest issues
+ * never appear as nodes in the homepage activity tree.
  */
-export async function getArchivePosts(db: DB): Promise<Array<ArchivePostItem>> {
+export async function getArchivePosts(
+  db: DB,
+  options: { excludeCategoryName?: string | null } = {},
+): Promise<Array<ArchivePostItem>> {
+  const excludedCategory =
+    options.excludeCategoryName === undefined
+      ? AI_DAILY_CATEGORY_NAME
+      : options.excludeCategoryName;
   const rows = await db
     .select({
       id: PostsTable.id,
@@ -1053,6 +1065,9 @@ export async function getArchivePosts(db: DB): Promise<Array<ArchivePostItem>> {
       and(
         eq(PostsTable.status, "published"),
         isNotNull(PostsTable.publicSnapshotJson),
+        excludedCategory
+          ? not(hasPublicCategoryNamed(excludedCategory))
+          : undefined,
       ),
     )
     .orderBy(desc(snapshotPublishedAt), desc(PostsTable.id));
@@ -1067,7 +1082,8 @@ export async function getArchivePosts(db: DB): Promise<Array<ArchivePostItem>> {
   return rows.flatMap((row) => {
     const snapshot = row.publicSnapshotJson;
     if (!snapshot) return [];
-    const tags = (assignments.get(row.id)?.tags ?? []).map(({ id, name }) => ({
+    const assignment = assignments.get(row.id);
+    const tags = (assignment?.tags ?? []).map(({ id, name }) => ({
       id,
       name,
     }));
@@ -1078,6 +1094,7 @@ export async function getArchivePosts(db: DB): Promise<Array<ArchivePostItem>> {
         slug: snapshot.slug,
         publishedAt: new Date(snapshot.publishedAt),
         tags,
+        category: assignment?.category ?? null,
       },
     ];
   });

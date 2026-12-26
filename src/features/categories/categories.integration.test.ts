@@ -8,6 +8,7 @@ import {
 import * as CategoryService from "@/features/categories/categories.service";
 import * as TagService from "@/features/tags/tags.service";
 import * as PostService from "@/features/posts/services/posts.service";
+import { getPostPublisher } from "@/lib/do/post-publisher-binding";
 import { unwrap } from "@/lib/errors";
 
 describe("Category", () => {
@@ -156,5 +157,68 @@ describe("Category", () => {
     expect(await TagService.getPublicTags(createTestContext())).toEqual([
       expect.objectContaining({ id: tag.id, postCount: 1 }),
     ]);
+  });
+
+  it("invalidates cached public Categories and Tags when publishing via PostPublisher DO and excludes AI日报 from archive tree", async () => {
+    // Prime KV cache with empty public Category and Tag lists before any post is published.
+    const initialReader = createTestContext();
+    expect(await CategoryService.getPublicCategories(initialReader)).toEqual(
+      [],
+    );
+    expect(await TagService.getPublicTags(initialReader)).toEqual([]);
+    await waitForBackgroundTasks(initialReader.executionCtx);
+
+    const aiCategory = unwrap(
+      await CategoryService.createCategory(adminContext, { name: "AI日报" }),
+    );
+    const techCategory = unwrap(
+      await CategoryService.createCategory(adminContext, { name: "技术" }),
+    );
+    const dailyTag = unwrap(
+      await TagService.createTag(adminContext, { name: "日报" }),
+    );
+
+    const { id: aiPostId } = await PostService.createEmptyPost(adminContext);
+    unwrap(
+      await PostService.updatePost(adminContext, {
+        id: aiPostId,
+        data: {
+          title: "[日报] 2026-12-26 每日汇总",
+          slug: "ai-daily-2026-12-26",
+          categoryId: aiCategory.id,
+        },
+      }),
+    );
+    await TagService.setPostTags(adminContext, {
+      postId: aiPostId,
+      tagIds: [dailyTag.id],
+    });
+
+    const { id: techPostId } = await PostService.createEmptyPost(adminContext);
+    unwrap(
+      await PostService.updatePost(adminContext, {
+        id: techPostId,
+        data: {
+          title: "常规技术文章",
+          slug: "normal-tech-post",
+          categoryId: techCategory.id,
+        },
+      }),
+    );
+
+    // Publish through the PostPublisher Durable Object (matching production /api/admin/posts/{id}/publish).
+    unwrap(await (await getPostPublisher(aiPostId)).publish(aiPostId));
+    unwrap(await (await getPostPublisher(techPostId)).publish(techPostId));
+
+    const reader = createTestContext();
+    const publicCategories = await CategoryService.getPublicCategories(reader);
+    expect(publicCategories.map((c) => c.name)).toEqual(["AI日报", "技术"]);
+
+    const publicTags = await TagService.getPublicTags(reader);
+    expect(publicTags.map((t) => t.name)).toEqual(["日报"]);
+
+    // Archive tree must exclude "AI日报" posts while keeping regular posts.
+    const archive = await PostService.getArchivePosts(reader);
+    expect(archive.map((item) => item.slug)).toEqual(["normal-tech-post"]);
   });
 });
