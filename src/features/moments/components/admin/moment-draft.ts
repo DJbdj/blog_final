@@ -491,6 +491,14 @@ export function momentErrorMessage(error: unknown) {
       return m.moment_admin_error_video_invalid();
     case "MOMENT_NOT_FOUND":
       return m.moment_admin_error_not_found();
+    case "MOMENT_X_URL_INVALID":
+      return m.moment_admin_error_x_url_invalid();
+    case "MOMENT_X_NOT_FOUND":
+      return m.moment_admin_error_x_not_found();
+    case "MOMENT_X_FETCH_FAILED":
+      return m.moment_admin_error_x_fetch_failed();
+    case "MOMENT_X_MEDIA_FAILED":
+      return m.moment_admin_error_x_media_failed();
     default:
       return m.moment_admin_error_failed();
   }

@@ -65,6 +65,13 @@ async function buildFeed(
     const title = titleOf(moment);
     const html = renderMomentFeedHtml(moment, origin);
     const address = `${origin}/moments/${moment.id}`;
+    const itemAuthor =
+      moment.source === "x"
+        ? {
+            name: "X",
+            ...(moment.externalUrl ? { link: moment.externalUrl } : {}),
+          }
+        : feedAuthor;
     feed.addItem({
       id: address,
       link: address,
@@ -74,7 +81,7 @@ async function buildFeed(
             title: cdataField(flavor === "atom" ? htmlFromText(title) : title),
             content: cdataField(html),
           }),
-      author: [feedAuthor],
+      author: [itemAuthor],
       date: moment.updatedAt,
       published: moment.postedAt,
     });

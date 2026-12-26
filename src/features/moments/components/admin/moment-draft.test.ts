@@ -96,6 +96,8 @@ function moment(change: Partial<PublicMoment>): PublicMoment {
     id: 1,
     text: "",
     attachments: [],
+    source: null,
+    externalUrl: null,
     postedAt: new Date(0),
     updatedAt: new Date(0),
     commentCount: 0,

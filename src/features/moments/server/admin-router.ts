@@ -3,10 +3,13 @@ import {
   AdminMomentSchema,
   CreateMomentInputSchema,
   DeleteMomentResultSchema,
+  ImportXMomentInputSchema,
+  ImportXMomentResultSchema,
   MomentEditConflictDataSchema,
   MomentIdInputSchema,
   UpdateMomentInputSchema,
 } from "@/features/moments/schema/moments.schema";
+import * as MomentXSyncService from "@/features/moments/services/moment-x-sync.service";
 import * as MomentService from "@/features/moments/services/moments.service";
 import type { MomentContentError } from "@/features/moments/services/moments.service";
 import {
@@ -14,6 +17,7 @@ import {
   MOMENT_TEXT_MAX_LENGTH,
   MOMENT_VIDEOS_MAX,
 } from "@/features/moments/utils/moment-rules";
+import { X_POST_CATEGORY_NAME } from "@/features/moments/utils/moment-x";
 import { adminProcedure } from "@/lib/orpc/procedure";
 import { unwrapResult } from "@/lib/orpc/unwrap-result";
 
@@ -92,6 +96,33 @@ const editConflictErrors = {
     status: 409,
     message: "The Moment was saved since the stated saveToken was read.",
     data: MomentEditConflictDataSchema,
+  },
+} as const;
+
+const importXErrors = {
+  MOMENT_X_URL_INVALID: {
+    status: 400,
+    message:
+      "The X status address must be an x.com or twitter.com status URL, or a numeric status ID.",
+  },
+  MOMENT_X_NOT_FOUND: {
+    status: 404,
+    message: "The X post could not be found (deleted or protected).",
+  },
+  MOMENT_X_FETCH_FAILED: {
+    status: 502,
+    message: "Could not fetch the X post metadata from the upstream resolver.",
+  },
+  MOMENT_X_MEDIA_FAILED: {
+    status: 502,
+    message: "Could not download an image attached to the X post.",
+    data: z.object({
+      url: z.string().describe("The remote image URL that failed to import."),
+    }),
+  },
+  MOMENT_X_POST_PUBLISH_FAILED: {
+    status: 500,
+    message: "Could not publish the long X post as a Post.",
   },
 } as const;
 
@@ -253,9 +284,52 @@ const remove = adminProcedure
     }),
   );
 
+const importX = adminProcedure
+  .errors({
+    ...contentErrors,
+    ...importXErrors,
+  })
+  .route({
+    method: "POST",
+    path: "/admin/moments/import-x",
+    summary: "Import an X post",
+    description: `Imports an X (Twitter) post idempotently, either by its status URL ({ url }) or from pre-fetched status fields ({ externalId, text?, postedAt?, externalUrl?, media? }). Attached images are downloaded into Media; videos and GIFs become Direct Videos. Posts up to ${MOMENT_TEXT_MAX_LENGTH} characters become Moments with source "x" (shown under author "X"); longer posts are published immediately as Posts in Category "${X_POST_CATEGORY_NAME}" with slug x-{externalId}. Calling again for the same X status ID returns created: false without duplicating.`,
+    tags: ["Admin Moments"],
+  })
+  .input(ImportXMomentInputSchema)
+  .output(ImportXMomentResultSchema)
+  .handler(({ context, input, errors }) =>
+    unwrapResult(MomentXSyncService.importXMoment(context, input), {
+      MOMENT_X_URL_INVALID: () => {
+        throw errors.MOMENT_X_URL_INVALID();
+      },
+      MOMENT_X_NOT_FOUND: () => {
+        throw errors.MOMENT_X_NOT_FOUND();
+      },
+      MOMENT_X_FETCH_FAILED: () => {
+        throw errors.MOMENT_X_FETCH_FAILED();
+      },
+      MOMENT_X_MEDIA_FAILED: ({ url }) => {
+        throw errors.MOMENT_X_MEDIA_FAILED({ data: { url } });
+      },
+      MOMENT_X_POST_PUBLISH_FAILED: () => {
+        throw errors.MOMENT_X_POST_PUBLISH_FAILED();
+      },
+      MOMENT_EMPTY: (error) => throwContentError(error, errors),
+      MOMENT_TEXT_TOO_LONG: (error) => throwContentError(error, errors),
+      MOMENT_TEXT_INVALID: (error) => throwContentError(error, errors),
+      MOMENT_TOO_MANY_ATTACHMENTS: (error) => throwContentError(error, errors),
+      MOMENT_TOO_MANY_VIDEOS: (error) => throwContentError(error, errors),
+      MOMENT_IMAGE_INVALID: (error) => throwContentError(error, errors),
+      MOMENT_IMAGE_NOT_FOUND: (error) => throwContentError(error, errors),
+      MOMENT_VIDEO_INVALID: (error) => throwContentError(error, errors),
+    }),
+  );
+
 export default {
   get: adminGet,
   create,
+  importX,
   update,
   remove,
 };

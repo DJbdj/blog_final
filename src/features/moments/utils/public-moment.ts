@@ -20,6 +20,8 @@ export function toPublicMoment(row: MomentRow): PublicMoment {
     id: row.id,
     text: row.text,
     attachments: row.attachments.map(toAttachment),
+    source: row.source ?? null,
+    externalUrl: row.externalUrl ?? null,
     postedAt: row.postedAt,
     updatedAt: row.updatedAt,
     commentCount: row.commentCount,
@@ -28,5 +30,9 @@ export function toPublicMoment(row: MomentRow): PublicMoment {
 
 /** A stored Moment as the Admin reads it: as readers see it, with its token. */
 export function toAdminMoment(row: MomentRow): AdminMoment {
-  return { ...toPublicMoment(row), saveToken: row.saveToken };
+  return {
+    ...toPublicMoment(row),
+    externalId: row.externalId ?? null,
+    saveToken: row.saveToken,
+  };
 }

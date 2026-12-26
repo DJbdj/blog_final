@@ -32,6 +32,17 @@ export async function findCategoryById(db: DB, id: number) {
 }
 
 /**
+ * Finds the Category matching `name` by its unique key (ignoring case and NFKC
+ * compatibility forms).
+ */
+export async function findCategoryByName(db: DB, name: string) {
+  await settleUniqueKeys(db, CATEGORY_NAME);
+  return await db.query.CategoriesTable.findFirst({
+    where: eq(CategoriesTable.nameKey, uniqueKeyOf(name)),
+  });
+}
+
+/**
  * Whether another Category has `name`, compared by its unique key: ignoring
  * case and NFKC forms.
  */

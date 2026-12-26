@@ -871,6 +871,8 @@ describe("public reads", () => {
       id: moment.id,
       text: "read me",
       attachments: [],
+      source: null,
+      externalUrl: null,
       postedAt: moment.postedAt,
       updatedAt: moment.updatedAt,
       commentCount: 0,

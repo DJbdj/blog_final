@@ -307,6 +307,16 @@
           }
         }
       },
+      "importX": {
+        "~orpc": {
+          "errorMap": {},
+          "meta": {},
+          "route": {
+            "method": "POST",
+            "path": "/admin/moments/import-x"
+          }
+        }
+      },
       "update": {
         "~orpc": {
           "errorMap": {},

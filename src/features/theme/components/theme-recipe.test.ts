@@ -521,6 +521,8 @@ describe("Theme Recipe", () => {
       id,
       text: "A moment",
       attachments: [],
+      source: null,
+      externalUrl: null,
       postedAt: new Date("2026-01-02T00:00:00Z"),
       updatedAt: new Date("2026-01-02T00:00:00Z"),
       commentCount: 0,

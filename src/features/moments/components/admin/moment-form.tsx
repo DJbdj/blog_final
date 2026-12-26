@@ -17,7 +17,10 @@ import {
   MAX_FILE_SIZE,
 } from "@/features/media/media.schema";
 import { MomentAvatar } from "@/features/moments/components/moment-avatar";
-import type { MomentImage } from "@/features/moments/schema/moments.schema";
+import type {
+  MomentImage,
+  PublicMoment,
+} from "@/features/moments/schema/moments.schema";
 import {
   MOMENT_ATTACHMENTS_MAX,
   MOMENT_TEXT_MAX_LENGTH,
@@ -117,6 +120,9 @@ export function MomentForm({
   initial,
   submitLabel,
   submitting,
+  source = null,
+  extraTools,
+  keepOpen = false,
   requireChange = false,
   locked = false,
   loading = false,
@@ -133,6 +139,12 @@ export function MomentForm({
   initial: MomentDraft;
   submitLabel: string;
   submitting: boolean;
+  /** Platform origin of the Moment being edited, for the avatar. */
+  source?: PublicMoment["source"];
+  /** Additional toolbar buttons placed beside the media controls. */
+  extraTools?: ReactNode;
+  /** Holds a collapsible box expanded while an external toolbar popover is open. */
+  keepOpen?: boolean;
   requireChange?: boolean;
   /** Keeps Post off for a reason the notice explains. */
   locked?: boolean;
@@ -170,6 +182,8 @@ export function MomentForm({
   const [panel, setPanel] = useState<Panel>(null);
   const panelRef = useRef(panel);
   panelRef.current = panel;
+  const keepOpenRef = useRef(keepOpen);
+  keepOpenRef.current = keepOpen;
   const [expanded, setExpanded] = useState(false);
   const [imagesAnchor, setImagesAnchor] = useState<HTMLElement | null>(null);
   const [videoAnchor, setVideoAnchor] = useState<HTMLElement | null>(null);
@@ -222,21 +236,22 @@ export function MomentForm({
 
   const isEmpty = (state: FormState) =>
     state.text === "" && state.items.length === 0;
-  const collapsed = collapsible && !expanded && panel === null && isEmpty(form);
+  const collapsed =
+    collapsible && !expanded && !keepOpen && panel === null && isEmpty(form);
 
   // Back to one line once focus has gone and nothing is left in the box.
   const collapseIfIdle = () => {
     if (!collapsible) return;
     if (rootRef.current?.contains(document.activeElement)) return;
-    if (panelRef.current !== null) return;
+    if (panelRef.current !== null || keepOpenRef.current) return;
     if (!isEmpty(latest.current)) return;
     setExpanded(false);
   };
   useEffect(() => {
-    if (panel !== null) return;
+    if (panel !== null || keepOpen) return;
     const timer = window.setTimeout(collapseIfIdle, 0);
     return () => window.clearTimeout(timer);
-  }, [panel]);
+  }, [panel, keepOpen]);
 
   /** Says how many images were left out, when not all of them fit. */
   const warnLeftOut = (leftOut: number) => {
@@ -463,7 +478,7 @@ export function MomentForm({
       }}
       {...dropHandlers}
     >
-      <MomentAvatar />
+      <MomentAvatar source={source} />
       <form
         className="flex min-w-0 flex-1 flex-col"
         onSubmit={(event) => {
@@ -566,6 +581,7 @@ export function MomentForm({
               >
                 <Video size={18} />
               </IconButton>
+              {extraTools}
               {limitNote ? (
                 // The buttons' names carry the reason for screen readers.
                 <span

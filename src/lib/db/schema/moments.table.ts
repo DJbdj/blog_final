@@ -5,10 +5,14 @@ import {
   primaryKey,
   sqliteTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { id, updatedAt } from "./helper";
 import { MediaTable } from "./media.table";
 import { newSaveToken } from "./posts.table";
+
+export const MOMENT_SOURCES = ["x"] as const;
+export type MomentSource = (typeof MOMENT_SOURCES)[number];
 
 /**
  * A Moment's video, with every attribute a Post body's video block has
@@ -50,13 +54,25 @@ export const MomentsTable = sqliteTable(
     // Post's is (ADR 0031). Writes set it themselves so the image rows
     // written in the same batch can find the row by it.
     saveToken: text("save_token").notNull().$defaultFn(newSaveToken),
+    // Optional external origin (such as X) and its deduplication key / link;
+    // null for Moments posted directly on the blog.
+    source: text("source").$type<MomentSource>(),
+    externalId: text("external_id"),
+    externalUrl: text("external_url"),
     // When it was first posted; edits never change it.
     postedAt: integer("posted_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
     updatedAt,
   },
-  (table) => [index("moments_posted_at_idx").on(table.postedAt, table.id)],
+  (table) => [
+    index("moments_posted_at_idx").on(table.postedAt, table.id),
+    uniqueIndex("moments_source_external_id_idx")
+      .on(table.source, table.externalId)
+      .where(
+        sql`${table.source} IS NOT NULL AND ${table.externalId} IS NOT NULL`,
+      ),
+  ],
 );
 
 /**

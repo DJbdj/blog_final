@@ -17,8 +17,12 @@ vi.mock("@/features/moments/components/admin", () => ({
   MomentAdminActions: () => null,
   MomentEditor: () => null,
 }));
+const avatarSource = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/features/moments/components/moment-avatar", () => ({
-  MomentAvatar: () => null,
+  MomentAvatar: ({ source }: { source?: unknown }) => {
+    avatarSource.current = source ?? null;
+    return null;
+  },
 }));
 vi.mock("@/features/moments/components/moment-time", () => ({
   MomentTime: () => null,
@@ -61,6 +65,8 @@ function moment(change: Partial<PublicMoment>): PublicMoment {
     id: 1,
     text: "first words",
     attachments: [],
+    source: null,
+    externalUrl: null,
     postedAt: new Date(0),
     updatedAt: new Date(0),
     commentCount: 0,
@@ -97,4 +103,20 @@ it("shows a lone video as its player under the text", () => {
     name: m.post_video_play_direct_title({ title: "Clip" }),
   });
   expect(follows(text, play)).toBe(true);
+});
+
+it('shows author "X", passes source "x" to MomentAvatar, and links to the original X post', () => {
+  render(
+    createElement(MomentCard, {
+      moment: moment({
+        source: "x",
+        externalUrl: "https://x.com/alice/status/12345",
+      }),
+    }),
+  );
+  expect(screen.getByText("X")).toBeTruthy();
+  expect(screen.queryByText("Author")).toBeNull();
+  expect(avatarSource.current).toBe("x");
+  const link = screen.getByRole("link", { name: m.moments_view_on_x() });
+  expect(link.getAttribute("href")).toBe("https://x.com/alice/status/12345");
 });

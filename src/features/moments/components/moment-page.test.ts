@@ -43,6 +43,8 @@ const moment: PublicMoment = {
   id: 7,
   text: "words",
   attachments: [],
+  source: null,
+  externalUrl: null,
   postedAt: new Date(0),
   updatedAt: new Date(0),
   commentCount: 2,

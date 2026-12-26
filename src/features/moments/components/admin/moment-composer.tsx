@@ -1,7 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "@/lib/toast";
+import { XIcon } from "@/components/common/brand-icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { orpcClient } from "@/lib/orpc";
+import { toast } from "@/lib/toast";
 import { m } from "@/paraglide/messages";
 import type { MomentDraft } from "./moment-draft";
 import { createInputOf, EMPTY_DRAFT, momentErrorMessage } from "./moment-draft";
@@ -11,6 +13,7 @@ import {
   saveStoredDraft,
 } from "./moment-draft-storage";
 import { MomentForm } from "./moment-form";
+import { MomentXImportPopover } from "./moment-x-import-popover";
 import { useMomentRefresh } from "./use-moment-refresh";
 
 /**
@@ -25,6 +28,8 @@ export function MomentComposer({ onPosted }: { onPosted?: () => void }) {
   // A new key is a new form: text and attachments start over.
   const [formKey, setFormKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [xImportOpen, setXImportOpen] = useState(false);
+  const [xImportAnchor, setXImportAnchor] = useState<HTMLElement | null>(null);
   // Read where the box mounts, which is in the browser: only the Admin's
   // session shows it, and that loads there.
   const [initial, setInitial] = useState(
@@ -47,16 +52,41 @@ export function MomentComposer({ onPosted }: { onPosted?: () => void }) {
   });
 
   return (
-    <MomentForm
-      key={formKey}
-      label={m.moment_admin_composer_label()}
-      initial={initial}
-      submitLabel={m.moment_admin_post()}
-      submitting={post.isPending}
-      collapsible
-      error={error}
-      onSubmit={(draft) => post.mutate(draft)}
-      onDraftChange={saveStoredDraft}
-    />
+    <>
+      <MomentForm
+        key={formKey}
+        label={m.moment_admin_composer_label()}
+        initial={initial}
+        submitLabel={m.moment_admin_post()}
+        submitting={post.isPending}
+        collapsible
+        keepOpen={xImportOpen}
+        extraTools={
+          <IconButton
+            ref={setXImportAnchor}
+            label={m.moment_admin_import_x()}
+            disabled={post.isPending}
+            aria-haspopup="dialog"
+            aria-expanded={xImportOpen}
+            onClick={() => setXImportOpen((open) => !open)}
+          >
+            <XIcon size={15} />
+          </IconButton>
+        }
+        error={error}
+        onSubmit={(draft) => post.mutate(draft)}
+        onDraftChange={saveStoredDraft}
+      />
+      <MomentXImportPopover
+        open={xImportOpen}
+        anchor={xImportAnchor}
+        onClose={() => setXImportOpen(false)}
+        onImported={(result) => {
+          if (result.kind === "moment" && result.created) {
+            onPosted?.();
+          }
+        }}
+      />
+    </>
   );
 }

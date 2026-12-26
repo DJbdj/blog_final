@@ -172,6 +172,7 @@ export function MomentEditor({
       initial={draftOfMoment(loaded?.moment ?? moment)}
       submitLabel={m.moment_admin_save()}
       submitting={save.isPending}
+      source={(loaded?.moment ?? moment).source}
       requireChange
       locked={conflict}
       loading={!loaded}

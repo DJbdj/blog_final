@@ -88,6 +88,7 @@ vi.mock("@/features/config/queries", () => ({
 
 const api = vi.hoisted(() => ({
   create: vi.fn(),
+  importX: vi.fn(),
   get: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
@@ -99,6 +100,7 @@ vi.mock("@/lib/orpc", () => ({
     moments: {
       admin: {
         create: api.create,
+        importX: api.importX,
         get: api.get,
         update: api.update,
         remove: api.remove,
@@ -295,6 +297,9 @@ function stored(change: Partial<AdminMoment> = {}): AdminMoment {
     id: 7,
     text: "first words",
     attachments: [],
+    source: null,
+    externalId: null,
+    externalUrl: null,
     postedAt: new Date(0),
     updatedAt: new Date(0),
     commentCount: 0,
@@ -1691,4 +1696,79 @@ it("does not delete when the Admin backs out", async () => {
   );
 
   expect(api.remove).not.toHaveBeenCalled();
+});
+
+it("imports an X post into Moments from the composer toolbar popover", async () => {
+  api.importX.mockResolvedValue({
+    kind: "moment",
+    created: true,
+    moment: stored({
+      source: "x",
+      externalId: "12345",
+      externalUrl: "https://x.com/alice/status/12345",
+      text: "Hello from X",
+    }),
+  });
+  const onPosted = vi.fn();
+  renderWithClient(createElement(MomentComposer, { onPosted }));
+
+  fireEvent.focus(textbox());
+  fireEvent.click(button(m.moment_admin_import_x()));
+
+  const dialog = await screen.findByRole("dialog", {
+    name: m.moment_admin_import_x(),
+  });
+  const urlInput = within(dialog).getByRole("textbox", {
+    name: m.moment_admin_import_x(),
+  });
+  fireEvent.change(urlInput, {
+    target: { value: "  https://x.com/alice/status/12345  " },
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: m.moment_admin_import_x_submit(),
+    }),
+  );
+
+  await waitFor(() => expect(onPosted).toHaveBeenCalledTimes(1));
+  expect(api.importX).toHaveBeenCalledWith({
+    url: "https://x.com/alice/status/12345",
+  });
+  expect(toast.success).toHaveBeenCalledWith(
+    m.moment_admin_import_x_moment_created(),
+  );
+  expect(invalidated).toHaveBeenCalledWith({ queryKey: ["moments"] });
+});
+
+it("announces when a long X post is published as a Post under Category 「X推文」", async () => {
+  api.importX.mockResolvedValue({
+    kind: "post",
+    created: true,
+    post: { id: 99, slug: "x-8888", title: "深度长文标题" },
+  });
+  renderWithClient(createElement(MomentComposer));
+
+  fireEvent.focus(textbox());
+  fireEvent.click(button(m.moment_admin_import_x()));
+
+  const dialog = await screen.findByRole("dialog", {
+    name: m.moment_admin_import_x(),
+  });
+  const urlInput = within(dialog).getByRole("textbox", {
+    name: m.moment_admin_import_x(),
+  });
+  fireEvent.change(urlInput, {
+    target: { value: "https://x.com/alice/status/8888" },
+  });
+  fireEvent.click(
+    within(dialog).getByRole("button", {
+      name: m.moment_admin_import_x_submit(),
+    }),
+  );
+
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith(
+      m.moment_admin_import_x_post_created({ title: "深度长文标题" }),
+    ),
+  );
 });

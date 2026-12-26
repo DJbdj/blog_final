@@ -19,6 +19,7 @@ import {
   MomentVideosTable,
   newSaveToken,
   type Moment,
+  type MomentSource,
   type MomentVideo,
 } from "@/lib/db/schema";
 
@@ -180,6 +181,26 @@ export async function findMomentById(
   return row;
 }
 
+export async function findMomentByExternalId(
+  db: DB,
+  source: MomentSource,
+  externalId: string,
+): Promise<MomentRow | null> {
+  const [moment] = await db
+    .select(momentColumns)
+    .from(MomentsTable)
+    .where(
+      and(
+        eq(MomentsTable.source, source),
+        eq(MomentsTable.externalId, externalId),
+      ),
+    )
+    .limit(1);
+  if (!moment) return null;
+  const [row] = await withAttachments(db, [moment]);
+  return row;
+}
+
 /**
  * What a Moment's Comments need of it: that it exists, and what names it in
  * notifications (its text, and whether its first attachment is a video).
@@ -308,10 +329,31 @@ export function isMomentImageGone(error: unknown) {
   return false;
 }
 
+/** Whether a batch failed because `(source, external_id)` already exists. */
+export function isMomentDuplicateExternal(error: unknown) {
+  for (let current = error; current instanceof Error; current = current.cause) {
+    if (
+      /UNIQUE constraint failed:\s*moments\.source,\s*moments\.external_id/i.test(
+        current.message,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Inserts a Moment with its attachments in one batch; returns its id. */
 export async function insertMoment(
   db: DB,
-  data: { text: string; attachments: Array<MomentAttachmentWrite> },
+  data: {
+    text: string;
+    attachments: Array<MomentAttachmentWrite>;
+    postedAt?: Date;
+    source?: MomentSource | null;
+    externalId?: string | null;
+    externalUrl?: string | null;
+  },
 ) {
   const saveToken = newSaveToken();
   const insert = db
@@ -320,6 +362,10 @@ export async function insertMoment(
       text: data.text,
       video: legacyVideoColumn(data.attachments),
       saveToken,
+      ...(data.postedAt !== undefined && { postedAt: data.postedAt }),
+      ...(data.source !== undefined && { source: data.source }),
+      ...(data.externalId !== undefined && { externalId: data.externalId }),
+      ...(data.externalUrl !== undefined && { externalUrl: data.externalUrl }),
     })
     .returning({ id: MomentsTable.id });
   const moment = sql`(SELECT ${MomentsTable.id} FROM ${MomentsTable} WHERE ${MomentsTable.saveToken} = ${saveToken})`;

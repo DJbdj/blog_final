@@ -13,6 +13,7 @@ import { MomentTime } from "@/features/moments/components/moment-time";
 import { useIsAdmin } from "@/features/moments/hooks/use-is-admin";
 import type { PublicMoment } from "@/features/moments/schema/moments.schema";
 import { useThemeRecipe } from "@/features/theme/components/theme-recipe";
+import { m } from "@/paraglide/messages";
 
 /**
  * One Moment as a card: who posted it and when, the text, then its images
@@ -40,15 +41,27 @@ export function MomentCard({ moment }: { moment: PublicMoment }) {
       }
     >
       <header className="flex items-center gap-3">
-        <MomentAvatar />
+        <MomentAvatar source={moment.source} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-bold fuwari-text-90">
-            {siteConfig.author}
+            {moment.source === "x" ? "X" : siteConfig.author}
           </span>
-          <MomentTime
-            moment={moment}
-            className="text-sm font-medium fuwari-text-50"
-          />
+          <div className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium fuwari-text-50">
+            <MomentTime moment={moment} className="text-sm font-medium" />
+            {moment.externalUrl ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={moment.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-(--theme-accent)"
+                >
+                  {m.moments_view_on_x()}
+                </a>
+              </>
+            ) : null}
+          </div>
         </div>
         {isAdmin ? (
           <MomentAdminActions moment={moment} onEdit={() => setEditing(true)} />

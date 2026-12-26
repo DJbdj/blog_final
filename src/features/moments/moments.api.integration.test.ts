@@ -1,7 +1,12 @@
 import { env } from "cloudflare:workers";
-import { createMockExecutionCtx, seedAdminApiKey } from "tests/test-utils";
-import { describe, expect, it } from "vitest";
+import {
+  createMockExecutionCtx,
+  createMockSession,
+  seedAdminApiKey,
+} from "tests/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as MediaRepo from "@/features/media/data/media.data";
+import { buildMomentsFeedJson } from "@/features/moments/utils/feed";
 import { getDb } from "@/lib/db";
 import { createApiContext } from "@/lib/orpc/create-context";
 import { openAPIHandler } from "@/lib/orpc/openapi-handler";
@@ -448,5 +453,273 @@ describe("Moments that show a Media", () => {
     }
     const after = await call("/admin/media/shown.png/moments", { apiKey });
     expect(await after.json()).toEqual([]);
+  });
+});
+
+// Minimal valid 1x1 transparent PNG.
+const ONE_BY_ONE_PNG = Uint8Array.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49,
+  0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06,
+  0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44,
+  0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0d,
+  0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42,
+  0x60, 0x82,
+]);
+
+describe("Importing X posts (/admin/moments/import-x)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("rejects signed-out callers and signed-in non-Admin users", async () => {
+    const signedOut = await call("/admin/moments/import-x", {
+      method: "POST",
+      body: { url: "https://x.com/alice/status/1001" },
+    });
+    expect(signedOut.status).toBe(401);
+
+    const request = new Request(
+      "http://localhost:3000/api/admin/moments/import-x",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://x.com/alice/status/1001" }),
+      },
+    );
+    const baseContext = createApiContext(
+      request.headers,
+      env,
+      createMockExecutionCtx(),
+    );
+    const { response: nonAdmin } = await openAPIHandler.handle(request, {
+      prefix: "/api",
+      context: {
+        ...baseContext,
+        getAuth: async () =>
+          ({
+            api: {
+              getSession: async () => createMockSession(),
+              verifyApiKey: async () => ({ valid: false }),
+            },
+          }) as Awaited<ReturnType<typeof baseContext.getAuth>>,
+      },
+    });
+    expect(nonAdmin?.status).toBe(403);
+  });
+
+  it('imports a standard X post into Moments with source "x", R2 media, feed author "X" and idempotency', async () => {
+    const apiKey = await seedAdminApiKey();
+    let fxFetchCount = 0;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url,
+      );
+      if (url.hostname === "cloudflare-dns.com") {
+        const type = url.searchParams.get("type");
+        return Response.json({
+          Status: 0,
+          Answer: type === "A" ? [{ type: 1, data: "151.101.1.140" }] : [],
+        });
+      }
+      if (url.hostname === "api.fxtwitter.com") {
+        fxFetchCount += 1;
+        return Response.json({
+          code: 200,
+          tweet: {
+            id: "18720001",
+            text: "Synced from \u2066@alice\u2069!",
+            created_timestamp: 1766656800,
+            author: { screen_name: "alice", name: "Alice" },
+            media: {
+              all: [
+                {
+                  type: "photo",
+                  url: "https://pbs.twimg.com/media/sample-photo.png",
+                },
+                {
+                  type: "video",
+                  url: "https://video.twimg.com/ext_tw_video/clip.mp4",
+                  duration: 8.2,
+                },
+              ],
+            },
+          },
+        });
+      }
+      if (url.hostname === "pbs.twimg.com") {
+        return new Response(ONE_BY_ONE_PNG, {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        });
+      }
+      throw new Error(`Unexpected fetch to ${url.href}`);
+    });
+
+    const firstResp = await call("/admin/moments/import-x", {
+      method: "POST",
+      apiKey,
+      body: { url: "https://x.com/alice/status/18720001?s=20" },
+    });
+    expect(firstResp.status).toBe(200);
+    const first = (await firstResp.json()) as {
+      kind: "moment";
+      created: boolean;
+      moment: AdminMoment & {
+        source: string | null;
+        externalId: string | null;
+        externalUrl: string | null;
+      };
+    };
+
+    expect(first.kind).toBe("moment");
+    expect(first.created).toBe(true);
+    expect(first.moment).toMatchObject({
+      text: "Synced from @alice!",
+      source: "x",
+      externalId: "18720001",
+      externalUrl: "https://x.com/alice/status/18720001",
+      postedAt: new Date(1766656800 * 1000).toISOString(),
+    });
+    expect(first.moment.attachments).toHaveLength(2);
+    expect(first.moment.attachments[0]).toMatchObject({
+      type: "image",
+      width: 1,
+      height: 1,
+    });
+    expect(String(first.moment.attachments[0]?.url)).toMatch(/^\/images\//);
+    expect(first.moment.attachments[1]).toMatchObject({
+      type: "video",
+      provider: "direct",
+      src: "https://video.twimg.com/ext_tw_video/clip.mp4",
+      pageUrl: "https://x.com/alice/status/18720001",
+      duration: 8,
+    });
+
+    // Re-importing the same tweet ID does not re-fetch or create a duplicate.
+    const secondResp = await call("/admin/moments/import-x", {
+      method: "POST",
+      apiKey,
+      body: { url: "https://twitter.com/alice/status/18720001" },
+    });
+    expect(secondResp.status).toBe(200);
+    const second = (await secondResp.json()) as typeof first;
+    expect(second.created).toBe(false);
+    expect(second.moment.id).toBe(first.moment.id);
+    expect(fxFetchCount).toBe(1);
+
+    // Moments JSON Feed 1.0 exposes author "X" for the synced Moment.
+    const feedJson = JSON.parse(
+      await buildMomentsFeedJson(env, createMockExecutionCtx()),
+    ) as {
+      items: Array<{
+        author?: { name?: string; url?: string };
+      }>;
+    };
+    expect(feedJson.items[0]?.author).toEqual({
+      name: "X",
+      url: "https://x.com/alice/status/18720001",
+    });
+  });
+
+  it('publishes long X posts (> 1000 characters) as Posts under Category "X推文" idempotently', async () => {
+    const apiKey = await seedAdminApiKey();
+    const longBody = `# 长推架构思考\n\n${"这是一段详细的长推文论述内容，用于验证超过一千字时自动转为文章发布。".repeat(36)}`;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url,
+      );
+      if (url.hostname === "cloudflare-dns.com") {
+        const type = url.searchParams.get("type");
+        return Response.json({
+          Status: 0,
+          Answer: type === "A" ? [{ type: 1, data: "151.101.1.140" }] : [],
+        });
+      }
+      if (url.hostname === "pbs.twimg.com") {
+        return new Response(ONE_BY_ONE_PNG, {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        });
+      }
+      throw new Error(`Unexpected fetch to ${url.href}`);
+    });
+
+    const firstResp = await call("/admin/moments/import-x", {
+      method: "POST",
+      apiKey,
+      body: {
+        externalId: "18729999",
+        externalUrl: "https://x.com/alice/status/18729999",
+        text: longBody,
+        postedAt: "2026-12-20T08:30:00.000Z",
+        media: [
+          {
+            type: "image",
+            url: "https://pbs.twimg.com/media/long-post-diagram.png",
+          },
+        ],
+      },
+    });
+    expect(firstResp.status).toBe(200);
+    const first = (await firstResp.json()) as {
+      kind: "post";
+      created: boolean;
+      post: { id: number; slug: string; title: string };
+    };
+    expect(first).toMatchObject({
+      kind: "post",
+      created: true,
+      post: {
+        slug: "x-18729999",
+        title: "长推架构思考",
+      },
+    });
+
+    // Does NOT add a row to Moments.
+    const momentsList = (await (await call("/moments?page=1")).json()) as {
+      items: Array<unknown>;
+    };
+    expect(momentsList.items).toEqual([]);
+
+    // Published Post is publicly readable under slug `x-18729999` in Category `X推文`.
+    const publicPostResp = await call("/posts/x-18729999");
+    expect(publicPostResp.status).toBe(200);
+    const publicPost = (await publicPostResp.json()) as {
+      title: string;
+      slug: string;
+      category: { name: string } | null;
+    };
+    expect(publicPost).toMatchObject({
+      title: "长推架构思考",
+      slug: "x-18729999",
+      category: { name: "X推文" },
+    });
+
+    // Repeating the push is idempotent.
+    const secondResp = await call("/admin/moments/import-x", {
+      method: "POST",
+      apiKey,
+      body: {
+        externalId: "18729999",
+        text: longBody,
+      },
+    });
+    expect(secondResp.status).toBe(200);
+    const second = (await secondResp.json()) as typeof first;
+    expect(second).toEqual({
+      kind: "post",
+      created: false,
+      post: first.post,
+    });
   });
 });

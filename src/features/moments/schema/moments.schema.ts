@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_PAGE_NUMBER } from "@/lib/constants";
-import type { MomentVideo } from "@/lib/db/schema";
+import { MOMENT_SOURCES, type MomentVideo } from "@/lib/db/schema";
 import { atLeastOneField } from "@/lib/orpc/changes";
 import { coercedDate } from "@/lib/orpc/dates";
 import { PathIdSchema } from "@/lib/orpc/path-ids";
@@ -92,6 +92,10 @@ export const MomentAttachmentSchema = z.discriminatedUnion("type", [
   MomentVideoSchema,
 ]);
 
+export const MomentSourceSchema = z
+  .enum(MOMENT_SOURCES)
+  .describe("External platform a synced Moment came from.");
+
 export const PublicMomentSchema = z.object({
   id: z.number().int(),
   text: z
@@ -103,6 +107,15 @@ export const PublicMomentSchema = z.object({
     .array(MomentAttachmentSchema)
     .describe(
       `The images and videos, in the order readers see them after the text, told apart by type; empty when it has none. At most ${MOMENT_ATTACHMENTS_MAX}, of them at most ${MOMENT_VIDEOS_MAX} videos.`,
+    ),
+  source: MomentSourceSchema.nullable().describe(
+    'Platform the Moment was synced from ("x"), or null when posted directly by the site author.',
+  ),
+  externalUrl: z
+    .string()
+    .nullable()
+    .describe(
+      "Original HTTPS post URL when synced from an external platform, or null.",
     ),
   postedAt: coercedDate.describe(
     "When the Moment was first posted. Edits never change it.",
@@ -124,6 +137,12 @@ export const MomentSaveTokenSchema = z
   );
 
 export const AdminMomentSchema = PublicMomentSchema.extend({
+  externalId: z
+    .string()
+    .nullable()
+    .describe(
+      "External post ID used for deduplication when synced from another platform, or null.",
+    ),
   saveToken: MomentSaveTokenSchema,
 });
 
@@ -276,6 +295,113 @@ export const MomentEditConflictDataSchema = z.object({
     ),
 });
 
+export const ImportXMomentByUrlSchema = z
+  .strictObject({
+    url: z
+      .string()
+      .max(2048)
+      .describe(
+        "An X / Twitter status URL (x.com or twitter.com), or its numeric status ID.",
+      ),
+  })
+  .describe(
+    "Resolves the X status on the server, archives its images into Media, and saves it idempotently.",
+  );
+
+export const ImportXMomentDirectMediaSchema = z.union([
+  z
+    .strictObject({
+      type: z.literal("image"),
+      url: z
+        .string()
+        .max(4096)
+        .describe(
+          "A public http(s) image URL to download into Media, or an existing /images/{key} Media path.",
+        ),
+    })
+    .describe("An image attached to the X post."),
+  z
+    .strictObject({
+      type: z.literal("video"),
+      src: z
+        .string()
+        .max(4096)
+        .describe("HTTPS MP4 file address of the X video or animated GIF."),
+      poster: z
+        .string()
+        .max(4096)
+        .nullable()
+        .optional()
+        .describe("Optional HTTPS poster image URL."),
+      duration: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Optional duration in seconds."),
+    })
+    .describe("A video or animated GIF attached to the X post."),
+]);
+
+export const ImportXMomentByPayloadSchema = z
+  .strictObject({
+    externalId: z
+      .string()
+      .regex(/^\d{1,25}$/, "Must be a numeric X status ID")
+      .describe("Numeric X status ID used for idempotent deduplication."),
+    externalUrl: z
+      .string()
+      .max(2048)
+      .optional()
+      .describe(
+        "Original X status URL. Defaults to https://x.com/i/status/{externalId}.",
+      ),
+    text: z.string().optional().describe("Tweet text."),
+    postedAt: coercedDate
+      .optional()
+      .describe("Original publication time of the X post."),
+    media: z
+      .array(ImportXMomentDirectMediaSchema)
+      .max(MOMENT_ATTACHMENTS_MAX)
+      .optional()
+      .describe("Ordered photos and videos attached to the X post."),
+  })
+  .describe(
+    "Pushes pre-fetched X status fields directly without calling an external tweet lookup API.",
+  );
+
+export const ImportXMomentInputSchema = z.union([
+  ImportXMomentByUrlSchema,
+  ImportXMomentByPayloadSchema,
+]);
+
+export const ImportedXPostSummarySchema = z.object({
+  id: z.number().int(),
+  slug: z.string(),
+  title: z.string(),
+});
+
+export const ImportXMomentResultSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("moment"),
+    created: z
+      .boolean()
+      .describe(
+        "True when newly imported; false when a Moment with the same X status ID already existed.",
+      ),
+    moment: AdminMomentSchema,
+  }),
+  z.object({
+    kind: z.literal("post"),
+    created: z
+      .boolean()
+      .describe(
+        "True when newly published as a Post in Category 「X推文」; false when a Post for this X status ID already existed.",
+      ),
+    post: ImportedXPostSummarySchema,
+  }),
+]);
+
 export type PublicMoment = z.infer<typeof PublicMomentSchema>;
 export type AdminMoment = z.infer<typeof AdminMomentSchema>;
 export type MomentImageAttachment = z.infer<typeof MomentImageSchema>;
@@ -291,3 +417,8 @@ export type MomentVideoInput = Extract<
 export type CreateMomentInput = z.infer<typeof CreateMomentInputSchema>;
 export type UpdateMomentInput = z.infer<typeof UpdateMomentInputSchema>;
 export type MomentListResponse = z.infer<typeof MomentListResponseSchema>;
+export type ImportXMomentDirectMedia = z.infer<
+  typeof ImportXMomentDirectMediaSchema
+>;
+export type ImportXMomentInput = z.infer<typeof ImportXMomentInputSchema>;
+export type ImportXMomentResult = z.infer<typeof ImportXMomentResultSchema>;
