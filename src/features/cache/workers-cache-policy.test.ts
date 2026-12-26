@@ -69,6 +69,12 @@ describe("workersCacheKey", () => {
     expect(workersCacheKey("https://blog.example/tools?tool=unknown")).toBe(
       "/tools",
     );
+    expect(
+      workersCacheKey("https://blog.example/tools?tool=jsonl-analyzer"),
+    ).toBe("/tools?tool=jsonl-analyzer");
+    expect(
+      workersCacheKey("https://blog.example/tools?tool=question-editor"),
+    ).toBe("/tools?tool=question-editor");
   });
 
   it("keeps image transform query so variants do not share a cache entry", () => {

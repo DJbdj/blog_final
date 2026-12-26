@@ -1,12 +1,27 @@
-import { Database, Wrench, type LucideIcon } from "lucide-react";
-import type { ComponentType } from "react";
+import {
+  Database,
+  FileJson,
+  SlidersHorizontal,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import { lazy, type ComponentType } from "react";
 import { SqlWordsTool } from "./builtin/sql-words/sql-words-tool";
 import {
   DEFAULT_TOOL_ID,
+  JSONL_ANALYZER_TOOL_ID,
+  QUESTION_EDITOR_TOOL_ID,
   resolveToolMeta,
   TOOL_METAS,
   type ToolMeta,
 } from "./tools-meta";
+
+const JsonlAnalyzerTool = lazy(
+  () => import("./builtin/jsonl-analyzer/jsonl-analyzer-tool"),
+);
+const QuestionEditorTool = lazy(
+  () => import("./builtin/question-editor/question-editor-tool"),
+);
 
 export type ToolImplementation =
   | {
@@ -34,6 +49,20 @@ const IMPLEMENTATIONS: Record<
     implementation: {
       kind: "component",
       Component: SqlWordsTool,
+    },
+  },
+  [JSONL_ANALYZER_TOOL_ID]: {
+    icon: FileJson,
+    implementation: {
+      kind: "component",
+      Component: JsonlAnalyzerTool,
+    },
+  },
+  [QUESTION_EDITOR_TOOL_ID]: {
+    icon: SlidersHorizontal,
+    implementation: {
+      kind: "component",
+      Component: QuestionEditorTool,
     },
   },
 };

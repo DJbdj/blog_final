@@ -1,0 +1,544 @@
+.qedit-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--tool-fg);
+  font-family: var(--tool-body-font);
+  border-radius: calc(var(--tool-radius) * 0.85);
+  transition: outline-color 160ms;
+}
+
+.qedit-tool[data-dropping="true"] {
+  outline: 2px dashed var(--tool-accent);
+  outline-offset: 4px;
+}
+
+/* Dropzone */
+.qedit-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--tool-border);
+  border-radius: calc(var(--tool-radius) * 0.85);
+  background: color-mix(in srgb, var(--tool-tonal-bg) 32%, var(--tool-surface));
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+
+.qedit-dropzone[data-dropping="true"] {
+  border-color: var(--tool-accent);
+  background: color-mix(in srgb, var(--tool-accent) 10%, var(--tool-surface));
+}
+
+.qedit-dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--tool-tonal-bg);
+  color: var(--tool-accent);
+}
+
+.qedit-dropzone-title {
+  font-family: var(--tool-heading-font);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tool-fg);
+}
+
+.qedit-dropzone-desc {
+  max-width: 520px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--tool-fg-subtle);
+}
+
+.qedit-dropzone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* File bar */
+.qedit-file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--tool-border);
+  border-radius: calc(var(--tool-radius) * 0.75);
+  background: color-mix(in srgb, var(--tool-tonal-bg) 42%, var(--tool-surface));
+}
+
+.qedit-file-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qedit-file-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--tool-tonal-bg);
+  color: var(--tool-accent);
+  flex-shrink: 0;
+}
+
+.qedit-file-name {
+  font-family: var(--tool-mono-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tool-fg);
+  overflow-wrap: anywhere;
+}
+
+.qedit-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Summary stats */
+.qedit-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qedit-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--tool-border);
+  border-radius: calc(var(--tool-radius) * 0.75);
+  background: var(--tool-surface);
+  min-width: 0;
+}
+
+.qedit-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tool-fg-subtle);
+}
+
+.qedit-stat-value {
+  font-family: var(--tool-mono-font);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--tool-fg);
+}
+
+.qedit-stat-value[data-accent="true"] {
+  color: var(--tool-accent);
+}
+
+.qedit-stat-value[data-sign="pos"] {
+  color: var(--tool-success-fg);
+}
+
+.qedit-stat-value[data-sign="neg"] {
+  color: var(--tool-danger-fg);
+}
+
+.qedit-stat-sub {
+  font-family: var(--tool-mono-font);
+  font-size: 11.5px;
+  color: var(--tool-fg-subtle);
+}
+
+/* Weight share chips */
+.qedit-share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qedit-section-caption {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tool-fg-subtle);
+}
+
+.qedit-share-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qedit-share-chip {
+  gap: 6px;
+  font-size: 12px;
+}
+
+.qedit-share-chip[data-active="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--tool-accent);
+}
+
+.qedit-share-key {
+  font-family: var(--tool-mono-font);
+  font-weight: 600;
+}
+
+.qedit-share-weight {
+  font-family: var(--tool-mono-font);
+  font-weight: 700;
+}
+
+.qedit-share-weight[data-sign="pos"] {
+  color: var(--tool-success-fg);
+}
+
+.qedit-share-weight[data-sign="neg"] {
+  color: var(--tool-danger-fg);
+}
+
+.qedit-share-pct {
+  font-family: var(--tool-mono-font);
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+/* Validation issue list */
+.qedit-issues-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.qedit-issue-link {
+  justify-content: flex-start;
+  padding-inline: 0;
+  min-height: 24px;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* Mode & add toolbar */
+.qedit-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qedit-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Master-detail visual editor */
+.qedit-workspace {
+  display: grid;
+  grid-template-columns: minmax(230px, 34%) minmax(0, 66%);
+  gap: 14px;
+  min-width: 0;
+}
+
+.qedit-tool[data-expanded="true"] {
+  flex: 1;
+  min-height: 0;
+}
+
+.qedit-tool[data-expanded="true"]
+  > :is(
+    .qedit-file-bar,
+    .qedit-stats-grid,
+    .qedit-share-panel,
+    .qedit-mode-bar
+  ) {
+  flex-shrink: 0;
+}
+
+@container tool (width >= 52rem) {
+  .qedit-tool[data-expanded="true"] .qedit-workspace {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .qedit-tool[data-expanded="true"] .qedit-sidebar,
+  .qedit-tool[data-expanded="true"] .qedit-editor-panel {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .qedit-tool[data-expanded="true"] .qedit-yaml-panel {
+    flex: 1;
+    min-height: 0;
+  }
+  .qedit-tool[data-expanded="true"] .qedit-yaml-textarea {
+    flex: 1;
+    min-height: 260px;
+  }
+}
+
+.qedit-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.qedit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--tool-border);
+  border-radius: calc(var(--tool-radius) * 0.8);
+  background: var(--tool-surface);
+}
+
+.qedit-tool[data-expanded="true"] .qedit-list {
+  max-height: none;
+  flex: 1;
+}
+
+.qedit-list-item {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  border: 1px solid transparent;
+}
+
+.qedit-list-item[data-selected="true"] {
+  background: color-mix(in srgb, var(--tool-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--tool-accent) 42%, transparent);
+}
+
+.qedit-list-item-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.qedit-list-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qedit-list-idx {
+  font-family: var(--tool-mono-font);
+  font-size: 11.5px;
+  color: var(--tool-fg-subtle);
+  flex-shrink: 0;
+}
+
+.qedit-list-key {
+  font-family: var(--tool-mono-font);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tool-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qedit-issue-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--tool-warning-fg);
+}
+
+.qedit-issue-dot[data-severity="error"] {
+  background: var(--tool-danger-fg);
+}
+
+.qedit-list-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qedit-list-share {
+  margin-left: auto;
+  font-family: var(--tool-mono-font);
+  font-size: 11.5px;
+  color: var(--tool-fg-subtle);
+}
+
+/* Editor form panel */
+.qedit-editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--tool-border);
+  border-radius: calc(var(--tool-radius) * 0.85);
+  background: color-mix(in srgb, var(--tool-tonal-bg) 22%, var(--tool-surface));
+  min-width: 0;
+}
+
+.qedit-editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--tool-border);
+}
+
+.qedit-editor-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qedit-editor-num {
+  font-family: var(--tool-mono-font);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tool-fg-subtle);
+}
+
+.qedit-editor-key-preview {
+  font-family: var(--tool-mono-font);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tool-accent);
+  overflow-wrap: anywhere;
+}
+
+.qedit-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qedit-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.qedit-mono-input {
+  font-family: var(--tool-mono-font);
+}
+
+.qedit-criteria-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--tool-border-soft);
+}
+
+.qedit-bool-criteria,
+.qedit-score-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qedit-score-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--tool-border-soft);
+  background: var(--tool-surface);
+}
+
+.qedit-score-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qedit-score-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* YAML source tab */
+.qedit-yaml-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qedit-yaml-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tool-fg-subtle);
+}
+
+.qedit-yaml-textarea {
+  min-height: 360px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.qedit-yaml-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@container tool (width < 46rem) {
+  .qedit-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qedit-list {
+    max-height: 240px;
+  }
+  .qedit-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container tool (width < 32rem) {
+  .qedit-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qedit-editor-panel {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .qedit-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

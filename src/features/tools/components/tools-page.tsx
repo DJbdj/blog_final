@@ -1,9 +1,10 @@
 import { Maximize2 } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FuwariModal } from "@/components/ui/fuwari-modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useThemeRecipe } from "@/features/theme/components/theme-recipe";
 import { m } from "@/paraglide/messages";
 import {
@@ -21,6 +22,16 @@ export interface ToolsPageProps {
   tools?: ReadonlyArray<ToolDefinition>;
 }
 
+function ToolSurfaceFallback() {
+  return (
+    <div className="space-y-3 py-2" aria-busy="true">
+      <Skeleton className="h-11 w-full rounded-xl" />
+      <Skeleton className="h-44 w-full rounded-xl" />
+      <Skeleton className="h-56 w-full rounded-xl" />
+    </div>
+  );
+}
+
 function ToolSurface({
   tool,
   expanded = false,
@@ -31,7 +42,11 @@ function ToolSurface({
   const { implementation } = tool;
   if (implementation.kind === "component") {
     const { Component } = implementation;
-    return <Component expanded={expanded} />;
+    return (
+      <Suspense fallback={<ToolSurfaceFallback />}>
+        <Component expanded={expanded} />
+      </Suspense>
+    );
   }
   return (
     <HtmlToolFrame

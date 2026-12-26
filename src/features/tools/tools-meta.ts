@@ -8,6 +8,8 @@ export interface ToolMeta {
 }
 
 export const DEFAULT_TOOL_ID = "sql-words";
+export const JSONL_ANALYZER_TOOL_ID = "jsonl-analyzer";
+export const QUESTION_EDITOR_TOOL_ID = "question-editor";
 
 export const TOOL_METAS: ReadonlyArray<ToolMeta> = [
   {
@@ -15,6 +17,18 @@ export const TOOL_METAS: ReadonlyArray<ToolMeta> = [
     title: m.tools_sql_words_title,
     description: m.tools_sql_words_desc,
     badge: m.tools_sql_words_badge,
+  },
+  {
+    id: JSONL_ANALYZER_TOOL_ID,
+    title: m.tools_jsonl_title,
+    description: m.tools_jsonl_desc,
+    badge: m.tools_jsonl_badge,
+  },
+  {
+    id: QUESTION_EDITOR_TOOL_ID,
+    title: m.tools_question_title,
+    description: m.tools_question_desc,
+    badge: m.tools_question_badge,
   },
 ];
 
