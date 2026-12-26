@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { isMomentTextFormat } from "./moment-rules";
 import {
+  isMomentTextFormat,
+  MOMENT_TEXT_MAX_LENGTH,
+  momentTextLength,
+} from "./moment-rules";
+import {
+  appendXReplyContext,
   buildXLongPostFields,
   cleanXMultilineText,
   composeXMomentText,
   parseFxTwitterPayload,
   parseXStatusInput,
+  X_REPLY_EXCERPT_MAX_GRAPHEMES,
   xPostSlug,
 } from "./moment-x";
 
@@ -76,6 +82,50 @@ describe("cleanXMultilineText & composeXMomentText", () => {
     expect(combined).toBe(
       "My thoughts\n\n> @someone\n> Original line 1\n> Original line 2\n> https://x.com/someone/status/42",
     );
+  });
+
+  it("appends replied-to parent context, caps long parent excerpts and stays within 1000 code points for short replies", () => {
+    const withParent = appendXReplyContext("@taozi0929 @grok 什么意思", {
+      screenName: "taozi0929",
+      text: "第一行\n\n\n\n第二行",
+      url: "https://x.com/taozi0929/status/2135604563550089473",
+    });
+    expect(withParent).toBe(
+      "@taozi0929 @grok 什么意思\n\n> 回复 @taozi0929\n> 第一行\n>\n> 第二行\n> https://x.com/taozi0929/status/2135604563550089473",
+    );
+
+    // Deleted or inaccessible parent still keeps a compact reference link.
+    const missingParent = appendXReplyContext("@ddj_nb666 除非人可以对折", {
+      screenName: "ddj_nb666",
+      text: null,
+      url: "https://x.com/ddj_nb666/status/2133478303206146099",
+    });
+    expect(missingParent).toBe(
+      "@ddj_nb666 除非人可以对折\n\n> 回复 @ddj_nb666\n> https://x.com/ddj_nb666/status/2133478303206146099",
+    );
+
+    // Long parent text is capped to X_REPLY_EXCERPT_MAX_GRAPHEMES graphemes.
+    const longParent = "测".repeat(X_REPLY_EXCERPT_MAX_GRAPHEMES + 120);
+    const capped = appendXReplyContext("@alice 同意", {
+      screenName: "alice",
+      text: longParent,
+      url: "https://x.com/alice/status/100",
+    });
+    expect(capped).toContain("…\n> https://x.com/alice/status/100");
+    expect(momentTextLength(capped)).toBeLessThan(400);
+
+    // A reply close to 1000 code points never overflows past MOMENT_TEXT_MAX_LENGTH.
+    const nearLimitReply = `@alice ${"字".repeat(920)}`;
+    const clamped = appendXReplyContext(nearLimitReply, {
+      screenName: "alice",
+      text: "原帖正文".repeat(100),
+      url: "https://x.com/alice/status/100",
+    });
+    expect(momentTextLength(clamped)).toBeLessThanOrEqual(
+      MOMENT_TEXT_MAX_LENGTH,
+    );
+    expect(clamped).toContain("> 回复 @alice");
+    expect(clamped).toContain("> https://x.com/alice/status/100");
   });
 });
 
@@ -151,6 +201,8 @@ describe("parseFxTwitterPayload", () => {
       externalUrl: "https://x.com/maker/status/998877",
       text: "Check this out https://example.com",
       postedAt: new Date(1766731500 * 1000),
+      authorScreenName: "maker",
+      authorName: "Maker",
       media: [
         { type: "image", url: "https://pbs.twimg.com/media/one.jpg" },
         {
@@ -160,6 +212,34 @@ describe("parseFxTwitterPayload", () => {
           duration: 13,
         },
       ],
+    });
+  });
+
+  it("extracts reply target metadata and keeps ownText separate from nested quotes", () => {
+    const parsed = parseFxTwitterPayload(
+      {
+        code: 200,
+        tweet: {
+          id: "2136120999607497115",
+          text: "@whyyoutouzhele 有怀疑你看完了全文吗",
+          created_timestamp: 1798125908,
+          author: { screen_name: "DJ_Budj", name: "不当讲" },
+          replying_to: "whyyoutouzhele",
+          replying_to_status: "2136107128595316776",
+        },
+      },
+      "2136120999607497115",
+    );
+
+    expect(parsed).toMatchObject({
+      externalId: "2136120999607497115",
+      externalUrl: "https://x.com/DJ_Budj/status/2136120999607497115",
+      authorScreenName: "DJ_Budj",
+      authorName: "不当讲",
+      replyTo: {
+        statusId: "2136107128595316776",
+        screenName: "whyyoutouzhele",
+      },
     });
   });
 });

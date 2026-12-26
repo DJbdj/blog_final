@@ -1,5 +1,9 @@
 import type { ImportXMomentDirectMedia } from "@/features/moments/schema/moments.schema";
 import {
+  MOMENT_TEXT_MAX_LENGTH,
+  momentTextLength,
+} from "@/features/moments/utils/moment-rules";
+import {
   isValidPostTitle,
   POST_TITLE_MAX_LENGTH,
 } from "@/features/posts/utils/post-fields";
@@ -135,11 +139,32 @@ export function cleanXMultilineText(raw: string): string {
     .trim();
 }
 
+/** Maximum graphemes kept from a replied-to parent post excerpt. */
+export const X_REPLY_EXCERPT_MAX_GRAPHEMES = 280;
+
 export interface XQuotedPost {
   screenName?: string | null;
   name?: string | null;
   text?: string | null;
   url?: string | null;
+}
+
+export interface XReplyTarget {
+  statusId: string;
+  screenName: string | null;
+}
+
+function formatXBlockquote(header: string, body: string, url: string): string {
+  const lines = [`> ${header}`];
+  if (body) {
+    for (const line of body.split("\n")) {
+      lines.push(line ? `> ${line}` : ">");
+    }
+  }
+  if (url) {
+    lines.push(`> ${url}`);
+  }
+  return lines.join("\n");
 }
 
 /**
@@ -160,16 +185,7 @@ export function composeXMomentText(
     ? `@${quote.screenName.trim().replace(/^@/, "")}`
     : quote.name?.trim() || "X";
 
-  const lines = [`> ${authorLabel}`];
-  if (quoteBody) {
-    for (const line of quoteBody.split("\n")) {
-      lines.push(line ? `> ${line}` : ">");
-    }
-  }
-  if (quoteUrl) {
-    lines.push(`> ${quoteUrl}`);
-  }
-  const block = lines.join("\n");
+  const block = formatXBlockquote(authorLabel, quoteBody, quoteUrl);
   return base ? `${base}\n\n${block}` : block;
 }
 
@@ -182,6 +198,83 @@ function splitGraphemes(text: string): Array<string> {
     GRAPHEME_SEGMENTER.segment(text),
     (segment) => segment.segment,
   );
+}
+
+function truncateGraphemes(text: string, maxGraphemes: number): string {
+  if (maxGraphemes <= 0) return "";
+  const graphemes = splitGraphemes(text);
+  if (graphemes.length <= maxGraphemes) return text;
+  const sliced = graphemes.slice(0, maxGraphemes).join("").trimEnd();
+  return sliced ? `${sliced}…` : "";
+}
+
+/**
+ * Appends a replied-to parent post beneath a reply's text as a blockquote.
+ * When the reply's own text fits within `MOMENT_TEXT_MAX_LENGTH`, the excerpt
+ * is bounded so replying to a long post never overflows into a long Post.
+ */
+export function appendXReplyContext(
+  rawBaseText: string,
+  parent?: XQuotedPost | null,
+): string {
+  const base = cleanXMultilineText(rawBaseText);
+  if (!parent) return base;
+
+  const parentUrl = parent.url?.trim() ?? "";
+  const rawParentBody = cleanXMultilineText(parent.text ?? "").replace(
+    /\n{3,}/g,
+    "\n\n",
+  );
+  if (!rawParentBody && !parentUrl) return base;
+
+  const authorLabel = parent.screenName?.trim()
+    ? `@${parent.screenName.trim().replace(/^@/, "")}`
+    : parent.name?.trim() || "X";
+  const header = `回复 ${authorLabel}`;
+
+  const combine = (block: string) => (base ? `${base}\n\n${block}` : block);
+  const cappedBody = truncateGraphemes(
+    rawParentBody,
+    X_REPLY_EXCERPT_MAX_GRAPHEMES,
+  );
+  const fullCandidate = combine(
+    formatXBlockquote(header, cappedBody, parentUrl),
+  );
+
+  if (momentTextLength(base) > MOMENT_TEXT_MAX_LENGTH) {
+    return fullCandidate;
+  }
+
+  if (momentTextLength(fullCandidate) <= MOMENT_TEXT_MAX_LENGTH) {
+    return fullCandidate;
+  }
+
+  const minCandidate = combine(formatXBlockquote(header, "", parentUrl));
+  if (momentTextLength(minCandidate) > MOMENT_TEXT_MAX_LENGTH) {
+    return base;
+  }
+
+  if (!cappedBody) return minCandidate;
+
+  const graphemes = splitGraphemes(cappedBody);
+  let low = 0;
+  let high = graphemes.length - 1;
+  let best = minCandidate;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const sliced = mid === 0 ? "" : graphemes.slice(0, mid).join("").trimEnd();
+    const body = sliced ? `${sliced}…` : "";
+    const candidate = combine(formatXBlockquote(header, body, parentUrl));
+    if (momentTextLength(candidate) <= MOMENT_TEXT_MAX_LENGTH) {
+      best = candidate;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return best;
 }
 
 function stripLeadingHeadingSyntax(line: string): string {
@@ -300,6 +393,8 @@ interface FxTweetObject {
   text?: unknown;
   created_timestamp?: unknown;
   created_at?: unknown;
+  replying_to?: unknown;
+  replying_to_status?: unknown;
   author?: {
     name?: unknown;
     screen_name?: unknown;
@@ -337,6 +432,11 @@ export interface ResolvedXTweetPayload {
   text: string;
   postedAt: Date;
   media: Array<ImportXMomentDirectMedia>;
+  authorScreenName?: string;
+  authorName?: string;
+  /** Cleaned main text without any appended quote block. */
+  ownText?: string;
+  replyTo?: XReplyTarget;
 }
 
 function bestMp4Address(item: FxMediaItem): string | null {
@@ -513,11 +613,35 @@ export function parseFxTwitterPayload(
     }
   }
 
+  const authorName =
+    typeof tweet.author?.name === "string" && tweet.author.name.trim()
+      ? tweet.author.name.trim()
+      : null;
+  const ownText = cleanXMultilineText(chosenText);
+  const rawReplyStatus =
+    typeof tweet.replying_to_status === "string" &&
+    X_STATUS_ID.test(tweet.replying_to_status)
+      ? tweet.replying_to_status
+      : null;
+  const rawReplyScreenName =
+    typeof tweet.replying_to === "string" &&
+    X_SCREEN_NAME.test(tweet.replying_to)
+      ? tweet.replying_to
+      : null;
+  const replyTo: XReplyTarget | null =
+    rawReplyStatus && rawReplyStatus !== rawId
+      ? { statusId: rawReplyStatus, screenName: rawReplyScreenName }
+      : null;
+
   return {
     externalId: rawId,
     externalUrl,
     text,
     postedAt,
     media,
+    ...(screenName ? { authorScreenName: screenName } : {}),
+    ...(authorName ? { authorName } : {}),
+    ...(ownText !== text ? { ownText } : {}),
+    ...(replyTo ? { replyTo } : {}),
   };
 }

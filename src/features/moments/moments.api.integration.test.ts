@@ -722,4 +722,117 @@ describe("Importing X posts (/admin/moments/import-x)", () => {
       post: first.post,
     });
   });
+
+  it("appends the replied-to parent post as a blockquote and degrades gracefully when the parent is gone", async () => {
+    const apiKey = await seedAdminApiKey();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url,
+      );
+      if (url.hostname === "api.fxtwitter.com") {
+        if (url.pathname === "/status/2135659228228657505") {
+          return Response.json({
+            code: 200,
+            tweet: {
+              id: "2135659228228657505",
+              text: "@taozi0929 @grok 什么意思",
+              created_timestamp: 1798015813,
+              author: { screen_name: "DJ_Budj", name: "不当讲" },
+              replying_to: "taozi0929",
+              replying_to_status: "2135604563550089473",
+            },
+          });
+        }
+        if (url.pathname === "/status/2135604563550089473") {
+          return Response.json({
+            code: 200,
+            tweet: {
+              id: "2135604563550089473",
+              text: "ChatGPT：Tm4kl3wy\n大声念两遍。",
+              created_timestamp: 1798002780,
+              author: { screen_name: "taozi0929", name: "Taozi" },
+              media: {
+                photos: [
+                  {
+                    type: "photo",
+                    url: "https://pbs.twimg.com/media/should-not-download.png",
+                  },
+                ],
+              },
+            },
+          });
+        }
+        if (url.pathname === "/status/2133609586909467101") {
+          return Response.json({
+            code: 200,
+            tweet: {
+              id: "2133609586909467101",
+              text: "@ddj_nb666 除非人可以对折。。。不然不可能",
+              created_timestamp: 1797527140,
+              author: { screen_name: "DJ_Budj", name: "不当讲" },
+              replying_to: "ddj_nb666",
+              replying_to_status: "2133478303206146099",
+            },
+          });
+        }
+        if (url.pathname === "/status/2133478303206146099") {
+          return Response.json(
+            { code: 404, message: "NOT_FOUND", tweet: null },
+            { status: 404 },
+          );
+        }
+      }
+      throw new Error(`Unexpected fetch to ${url.href}`);
+    });
+
+    const replyResp = await call("/admin/moments/import-x", {
+      method: "POST",
+      apiKey,
+      body: { url: "https://x.com/DJ_Budj/status/2135659228228657505" },
+    });
+    expect(replyResp.status).toBe(200);
+    const replyBody = (await replyResp.json()) as {
+      kind: "moment";
+      created: boolean;
+      moment: AdminMoment & {
+        source: string | null;
+        externalId: string | null;
+        externalUrl: string | null;
+      };
+    };
+    expect(replyBody).toMatchObject({
+      kind: "moment",
+      created: true,
+      moment: {
+        source: "x",
+        externalId: "2135659228228657505",
+        externalUrl: "https://x.com/DJ_Budj/status/2135659228228657505",
+        text: "@taozi0929 @grok 什么意思\n\n> 回复 @taozi0929\n> ChatGPT：Tm4kl3wy\n> 大声念两遍。\n> https://x.com/taozi0929/status/2135604563550089473",
+        attachments: [],
+      },
+    });
+
+    // When the parent tweet is 404/deleted, the reply still imports with a link reference.
+    const orphanReplyResp = await call("/admin/moments/import-x", {
+      method: "POST",
+      apiKey,
+      body: { url: "https://x.com/DJ_Budj/status/2133609586909467101" },
+    });
+    expect(orphanReplyResp.status).toBe(200);
+    const orphanBody = (await orphanReplyResp.json()) as typeof replyBody;
+    expect(orphanBody).toMatchObject({
+      kind: "moment",
+      created: true,
+      moment: {
+        source: "x",
+        externalId: "2133609586909467101",
+        text: "@ddj_nb666 除非人可以对折。。。不然不可能\n\n> 回复 @ddj_nb666\n> https://x.com/ddj_nb666/status/2133478303206146099",
+      },
+    });
+  });
 });

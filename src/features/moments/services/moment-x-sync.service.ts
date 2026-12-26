@@ -20,6 +20,7 @@ import {
   momentTextLength,
 } from "@/features/moments/utils/moment-rules";
 import {
+  appendXReplyContext,
   buildXLongPostFields,
   cleanXMultilineText,
   parseFxTwitterPayload,
@@ -615,6 +616,34 @@ export async function importXMoment(
     );
     if (fetched.error) return fetched;
     resolved = fetched.data;
+
+    if (resolved.replyTo && resolved.replyTo.statusId !== resolved.externalId) {
+      const parentFetched = await fetchTweetFromFxEndpoints(
+        resolved.replyTo.statusId,
+        siteHost,
+      );
+      const fallbackParentUrl = resolved.replyTo.screenName
+        ? `https://x.com/${resolved.replyTo.screenName}/status/${resolved.replyTo.statusId}`
+        : `https://x.com/i/status/${resolved.replyTo.statusId}`;
+      const replyContext = parentFetched.error
+        ? {
+            screenName: resolved.replyTo.screenName,
+            text: null,
+            url: fallbackParentUrl,
+          }
+        : {
+            screenName:
+              parentFetched.data.authorScreenName ??
+              resolved.replyTo.screenName,
+            name: parentFetched.data.authorName ?? null,
+            text: parentFetched.data.ownText ?? parentFetched.data.text,
+            url: parentFetched.data.externalUrl,
+          };
+      resolved = {
+        ...resolved,
+        text: appendXReplyContext(resolved.text, replyContext),
+      };
+    }
   } else {
     const existing = await findExistingImported(context.db, input.externalId);
     if (existing) return ok(existing);
