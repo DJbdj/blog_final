@@ -53,3 +53,16 @@
   border-radius: calc(var(--tool-radius) * 0.85);
   background: var(--tool-surface);
 }
+
+.tool-surface-root[data-expanded="true"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tool-surface-root[data-expanded="true"] > .tool-html-iframe {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}

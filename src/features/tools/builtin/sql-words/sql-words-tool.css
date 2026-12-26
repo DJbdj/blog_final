@@ -63,20 +63,39 @@
   min-width: 0;
 }
 
-.sql-tool[data-expanded="true"] .sql-tool-body {
-  align-items: stretch;
+.sql-tool[data-expanded="true"] {
+  flex: 1;
+  min-height: 0;
 }
 
-@container tool (width >= 56rem) {
+.sql-tool[data-expanded="true"] .sql-tool-toolbar,
+.sql-tool[data-expanded="true"] .sql-tool-categories {
+  flex-shrink: 0;
+}
+
+@container tool (width >= 52rem) {
+  .sql-tool[data-expanded="true"] .sql-tool-categories {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
   .sql-tool[data-expanded="true"] .sql-tool-body {
-    grid-template-columns: minmax(340px, 46%) minmax(0, 54%);
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(360px, 45%) minmax(0, 55%);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
   }
   .sql-tool[data-expanded="true"] .sql-tool-table-scroll {
-    max-height: min(64vh, 580px);
+    max-height: none;
+    height: 100%;
+    min-height: 0;
   }
   .sql-tool[data-expanded="true"] .sql-tool-detail {
-    max-height: min(64vh, 580px);
+    max-height: none;
+    height: 100%;
+    min-height: 0;
     overflow-y: auto;
+    background: var(--tool-surface);
   }
 }
 

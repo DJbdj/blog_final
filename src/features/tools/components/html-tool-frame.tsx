@@ -27,6 +27,7 @@ export interface HtmlToolFrameProps {
   html?: string;
   src?: string;
   minHeight?: number;
+  expanded?: boolean;
 }
 
 /**
@@ -38,6 +39,7 @@ export function HtmlToolFrame({
   html,
   src,
   minHeight = 680,
+  expanded = false,
 }: HtmlToolFrameProps) {
   const contextThemeId = useThemeId();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -91,7 +93,11 @@ export function HtmlToolFrame({
   }, [html, initialSnapshot]);
 
   return (
-    <div ref={hostRef} className="tool-surface-root">
+    <div
+      ref={hostRef}
+      className="tool-surface-root"
+      data-expanded={expanded ? "true" : undefined}
+    >
       <iframe
         ref={frameRef}
         title={title}
@@ -99,7 +105,7 @@ export function HtmlToolFrame({
         srcDoc={bridgedDoc}
         sandbox="allow-scripts allow-same-origin"
         className="tool-html-iframe"
-        style={{ minHeight: `${minHeight}px` }}
+        style={expanded ? undefined : { minHeight: `${minHeight}px` }}
         onLoad={pushThemeToFrame}
       />
     </div>

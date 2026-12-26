@@ -114,8 +114,12 @@ export function parseSqlWords(textData: string): Array<SqlWordEntry> {
       continue;
     }
 
-    if (line.startsWith("💡 扩展：") && currentWord) {
-      currentWord.extension = `${line.slice(5).trim()}\n`;
+    const EXTENSION_PREFIX = "💡 扩展：";
+    if (line.startsWith(EXTENSION_PREFIX) && currentWord) {
+      currentWord.extension = `${line
+        .slice(EXTENSION_PREFIX.length)
+        .replace(/^[：:]\s*/, "")
+        .trim()}\n`;
       inExtension = true;
       continue;
     }

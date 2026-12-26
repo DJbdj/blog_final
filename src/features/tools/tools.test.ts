@@ -41,6 +41,7 @@ describe("SQL words dataset & parser", () => {
     expect(words[0]?.examples.length).toBeGreaterThan(0);
     expect(words[0]?.translation).not.toBe("");
     expect(words[0]?.extension).not.toBe("");
+    expect(words[0]?.extension.startsWith("：")).toBe(false);
 
     expect(words[114]?.id).toBe(115);
     expect(words[114]?.word).toBe("SEQUENCE");
@@ -187,6 +188,36 @@ describe("ToolsPage interaction", () => {
     const whereCell = screen.getByText("WHERE");
     fireEvent.click(whereCell.closest("tr")!);
     expect(screen.getByText("[weər]")).toBeDefined();
+
+    // Clicking the expand button mounts a fullscreen modal dialog.
+    window.matchMedia ??= (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList;
+    HTMLDialogElement.prototype.showModal ??= function showModal() {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close ??= function close() {
+      this.removeAttribute("open");
+    };
+    const expandBtn =
+      document.querySelector<HTMLButtonElement>(".tools-expand-btn");
+    expect(expandBtn).not.toBeNull();
+    fireEvent.click(expandBtn!);
+    const fullscreenDialog = document.querySelector(
+      "dialog.fuwari-modal-fullscreen",
+    );
+    expect(fullscreenDialog).not.toBeNull();
+    expect(
+      fullscreenDialog?.querySelector('[data-expanded="true"]'),
+    ).not.toBeNull();
   });
 
   it("hosts an embedded HTML tool via HtmlToolFrame with bridged srcDoc", () => {

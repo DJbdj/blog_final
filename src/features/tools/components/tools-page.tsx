@@ -39,6 +39,7 @@ function ToolSurface({
       html={implementation.html}
       src={implementation.src}
       minHeight={implementation.minHeight}
+      expanded={expanded}
     />
   );
 }
@@ -131,7 +132,7 @@ export function ToolsPage({
               open={expanded}
               onClose={() => setExpanded(false)}
               title={activeTool.title()}
-              className="tools-modal-dialog"
+              className="fuwari-modal-fullscreen"
             >
               <div className="tool-workspace-frame tools-modal-body">
                 <ToolSurface tool={activeTool} expanded />
