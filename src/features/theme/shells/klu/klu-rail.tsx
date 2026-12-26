@@ -255,29 +255,19 @@ function KluAccount({ navOptions, user, isLoading, logout }: KluChromeProps) {
         onClick={(event) => toggle(event.currentTarget, false)}
       >
         {isLoading ? (
-          <>
-            <Skeleton className="klu-account-mark" />
-            <Skeleton className="h-3.5 w-16" />
-          </>
+          <Skeleton className="klu-account-mark" />
+        ) : user?.image ? (
+          <img className="klu-account-mark" src={user.image} alt="" />
         ) : (
-          <>
-            {user?.image ? (
-              <img className="klu-account-mark" src={user.image} alt="" />
-            ) : (
-              <span className="klu-account-mark">
-                <UserIcon size={15} strokeWidth={1.75} />
-              </span>
-            )}
-            <span className="klu-account-name">
-              {user ? user.name : m.nav_login_register()}
-            </span>
-            <ChevronsUpDown
-              size={14}
-              className="klu-account-chevron"
-              aria-hidden="true"
-            />
-          </>
+          <span className="klu-account-mark">
+            <UserIcon size={15} strokeWidth={1.75} />
+          </span>
         )}
+        <ChevronsUpDown
+          size={14}
+          className="klu-account-chevron"
+          aria-hidden="true"
+        />
       </Button>
       {present ? (
         <div

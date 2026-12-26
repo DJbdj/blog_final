@@ -212,29 +212,19 @@ function ZluAccount({ navOptions, user, isLoading, logout }: ZluRailProps) {
         onClick={(event) => toggle(event.currentTarget, false)}
       >
         {isLoading ? (
-          <>
-            <Skeleton className="zlu-account-mark" />
-            <Skeleton className="h-3.5 w-16" />
-          </>
+          <Skeleton className="zlu-account-mark" />
+        ) : user?.image ? (
+          <img className="zlu-account-mark" src={user.image} alt="" />
         ) : (
-          <>
-            {user?.image ? (
-              <img className="zlu-account-mark" src={user.image} alt="" />
-            ) : (
-              <span className="zlu-account-mark">
-                <UserIcon size={16} strokeWidth={1.75} />
-              </span>
-            )}
-            <span className="zlu-account-name">
-              {user ? user.name : m.nav_login_register()}
-            </span>
-            <ChevronsUpDown
-              size={14}
-              className="zlu-account-chevron"
-              aria-hidden="true"
-            />
-          </>
+          <span className="zlu-account-mark">
+            <UserIcon size={16} strokeWidth={1.75} />
+          </span>
         )}
+        <ChevronsUpDown
+          size={14}
+          className="zlu-account-chevron"
+          aria-hidden="true"
+        />
       </Button>
       {present ? (
         <div

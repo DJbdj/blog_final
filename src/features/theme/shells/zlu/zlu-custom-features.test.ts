@@ -6,11 +6,11 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveSiteConfig } from "@/features/config/config.resolve";
 import { CodeBlock } from "@/features/posts/components/content/code-block";
 import { HomePage } from "@/features/posts/components/home-page";
@@ -21,11 +21,22 @@ import type {
   PostItem,
 } from "@/features/posts/schema/posts.schema";
 import { ThemeRecipeProvider } from "@/features/theme/components/theme-recipe";
+import { KluRail } from "@/features/theme/shells/klu/klu-rail";
 import {
   DEFAULT_THEME_RECIPE,
   type ThemeRecipe,
 } from "@/features/theme/theme-recipe";
+import { m } from "@/paraglide/messages";
+import { ZluRail } from "./zlu-rail";
 import { ZluNoticeCard, ZluPopularPostsCard } from "./zlu-sidebar-widgets";
+
+vi.mock("@/components/common/colour-scheme-provider", () => ({
+  useColourScheme: () => ({
+    colourSchemePreference: "system",
+    colourScheme: "light",
+    setColourScheme: vi.fn(),
+  }),
+}));
 
 afterEach(cleanup);
 
@@ -223,5 +234,60 @@ describe("Migrated custom components", () => {
     expect(css).toContain(
       "grid-template-columns: var(--zlu-rail-w) minmax(0, 1fr);",
     );
+  });
+
+  it("hides the inline account nickname in ZluRail and KluRail triggers and keeps it in the popover menu", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const rails = [
+        {
+          themeId: "zlu",
+          Component: ZluRail,
+          buttonSelector: ".zlu-account-button",
+          panelSelector: ".zlu-account-panel",
+        },
+        {
+          themeId: "klu",
+          Component: KluRail,
+          buttonSelector: ".klu-account-button",
+          panelSelector: ".klu-account-panel",
+        },
+      ] as const;
+
+      for (const {
+        themeId,
+        Component,
+        buttonSelector,
+        panelSelector,
+      } of rails) {
+        const host = await renderInShell(
+          createElement(Component, {
+            navOptions: [],
+            user: { name: "123456789", role: "user" },
+            isLoading: false,
+            logout: vi.fn(async () => {}),
+          }),
+          { themeId },
+        );
+
+        const trigger = host.querySelector<HTMLButtonElement>(buttonSelector);
+        expect(trigger).not.toBeNull();
+        expect(trigger?.textContent).toBe("");
+        expect(trigger?.textContent).not.toContain("123456789");
+        expect(trigger?.getAttribute("aria-label")).toBe(m.profile_title());
+
+        fireEvent.click(trigger!);
+        const panel = host.querySelector<HTMLElement>(panelSelector);
+        expect(panel).not.toBeNull();
+        expect(panel?.textContent).toContain("123456789");
+        cleanup();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
